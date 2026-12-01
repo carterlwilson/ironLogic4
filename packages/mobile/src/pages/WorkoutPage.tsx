@@ -18,7 +18,7 @@ export interface ActivityProgress {
 }
 
 export const WorkoutPage = () => {
-  const { data, loading, error, refetch } = useCurrentWeekWorkout();
+  const { data, loading, error, refetch, setClientNote } = useCurrentWeekWorkout();
   const [selectedDay, setSelectedDay] = useState(0);
   const [restTimerStart, setRestTimerStart] = useState<number | null>(null);
   const [confirmOpen, setConfirmOpen] = useState(false);
@@ -127,6 +127,7 @@ export const WorkoutPage = () => {
               onSetComplete={handleSetComplete}
               onActivityComplete={handleActivityComplete}
               onDataRefresh={refetch}
+              onNoteSaved={setClientNote}
             />
             <Center>
               <Button

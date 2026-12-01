@@ -175,6 +175,7 @@ export interface ISetCalculation {
 export interface WorkoutActivity extends IActivity {
   templateName: string;
   templateNotes?: string;
+  clientNote?: string;                       // Client's own note for this activity template
   benchmarkWeight?: number;
   recommendedWeight?: number;
   hasBenchmark?: boolean;

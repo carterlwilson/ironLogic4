@@ -14,6 +14,7 @@ interface ActivityListProps {
   onSetComplete: (activityId: string, setIndex: number) => void;
   onActivityComplete: (activityId: string) => void;
   onDataRefresh?: () => void;
+  onNoteSaved: (activityTemplateId: string, note: string) => void;
 }
 
 export const ActivityList = memo(function ActivityList({
@@ -22,6 +23,7 @@ export const ActivityList = memo(function ActivityList({
   onSetComplete,
   onActivityComplete,
   onDataRefresh,
+  onNoteSaved,
 }: ActivityListProps) {
   return (
     <Stack gap="md">
@@ -37,6 +39,7 @@ export const ActivityList = memo(function ActivityList({
               onSetComplete={onSetComplete}
               onActivityComplete={onActivityComplete}
               onDataRefresh={onDataRefresh}
+              onNoteSaved={onNoteSaved}
             />
           );
         }
@@ -48,6 +51,7 @@ export const ActivityList = memo(function ActivityList({
               activity={activity}
               progress={progress}
               onActivityComplete={onActivityComplete}
+              onNoteSaved={onNoteSaved}
             />
           );
         }
@@ -58,6 +62,7 @@ export const ActivityList = memo(function ActivityList({
             activity={activity}
             progress={progress}
             onActivityComplete={onActivityComplete}
+            onNoteSaved={onNoteSaved}
           />
         );
       })}

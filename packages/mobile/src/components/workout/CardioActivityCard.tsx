@@ -5,17 +5,20 @@ import { CardioType } from '@ironlogic4/shared/types/programs';
 import type { WorkoutActivity } from '@ironlogic4/shared/types/programs';
 import { formatTimeSeconds } from '../../utils/benchmarkUtils';
 import { ActivityNotesBox } from './ActivityNotesBox';
+import { MyActivityNote } from './MyActivityNote';
 
 interface CardioActivityCardProps {
   activity: WorkoutActivity;
   progress: ActivityProgress;
   onActivityComplete: (activityId: string) => void;
+  onNoteSaved: (activityTemplateId: string, note: string) => void;
 }
 
 export function CardioActivityCard({
   activity,
   progress,
   onActivityComplete,
+  onNoteSaved,
 }: CardioActivityCardProps) {
   // Check if this is a benchmark-based cardio activity
   const isBenchmarkBased = activity.templateSubMaxId && activity.percentageOfMax;
@@ -76,6 +79,7 @@ export function CardioActivityCard({
 
         {/* Notes */}
         <ActivityNotesBox activity={activity} />
+        <MyActivityNote activity={activity} onNoteSaved={onNoteSaved} />
 
         {/* DISTANCE benchmark prescription */}
         {isBenchmarkBased && activity.calculatedDistanceMeters && (
