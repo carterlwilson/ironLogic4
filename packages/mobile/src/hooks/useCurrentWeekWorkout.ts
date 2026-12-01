@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { CurrentWeekWorkoutResponse } from '@ironlogic4/shared';
 import { getCurrentWeekWorkout } from '../services/workoutApi';
 
@@ -7,6 +7,7 @@ interface UseCurrentWeekWorkoutResult {
   loading: boolean;
   error: string | null;
   refetch: () => Promise<void>;
+  setClientNote: (activityTemplateId: string, note: string) => void;
 }
 
 export function useCurrentWeekWorkout(): UseCurrentWeekWorkoutResult {
@@ -32,10 +33,29 @@ export function useCurrentWeekWorkout(): UseCurrentWeekWorkoutResult {
     fetchData();
   }, []);
 
+  // Apply a saved note to every occurrence of that activity across the week
+  const setClientNote = useCallback((activityTemplateId: string, note: string) => {
+    setData(prev => prev && {
+      ...prev,
+      currentWeek: {
+        ...prev.currentWeek,
+        days: prev.currentWeek.days.map(day => ({
+          ...day,
+          activities: day.activities.map(activity =>
+            activity.activityTemplateId === activityTemplateId
+              ? { ...activity, clientNote: note || undefined }
+              : activity
+          ),
+        })),
+      },
+    });
+  }, []);
+
   return {
     data,
     loading,
     error,
     refetch: fetchData,
+    setClientNote,
   };
 }
