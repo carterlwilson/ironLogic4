@@ -92,7 +92,7 @@ router.get('/oauth/authorize', async (req, res) => {
     algorithm: 'HS256', issuer: config.origin, audience: 'mcp-link', expiresIn: '5m',
   });
   res.cookie(nonceCookie, nonce, { ...cookieOptions, maxAge: 5 * 60 * 1000 });
-  linkingPage(res, transaction, input.data.scope.includes('offline_access'));
+  linkingPage(res, transaction, input.data.redirect_uri, input.data.scope.includes('offline_access'));
 });
 
 router.post('/oauth/authorize', loginLimiter, async (req, res) => {
@@ -116,12 +116,12 @@ router.post('/oauth/authorize', loginLimiter, async (req, res) => {
   const persistent = input.scope.includes('offline_access');
   const credentials = LoginSchema.safeParse(req.body);
   if (!credentials.success || req.body.consent !== 'yes') {
-    linkingPage(res.status(400), req.body.transaction, persistent, 'Enter your email and password and authorize scheduling access.'); return;
+    linkingPage(res.status(400), req.body.transaction, input.redirect_uri, persistent, 'Enter your email and password and authorize scheduling access.'); return;
   }
   try {
     const user = await User.findOne({ email: credentials.data.email }).select('+password');
     if (!user || !await user.comparePassword(credentials.data.password) || user.status === 'invited' || !config.allowedUserIds.includes(user.id)) {
-      linkingPage(res.status(401), req.body.transaction, persistent, 'Unable to link with these credentials.'); return;
+      linkingPage(res.status(401), req.body.transaction, input.redirect_uri, persistent, 'Unable to link with these credentials.'); return;
     }
     const code = crypto.randomBytes(32).toString('base64url');
     await McpAuthorizationCode.create({
@@ -136,7 +136,7 @@ router.post('/oauth/authorize', loginLimiter, async (req, res) => {
     res.clearCookie(nonceCookie, cookieOptions);
     res.redirect(303, redirect.toString());
   } catch {
-    linkingPage(res.status(500), req.body.transaction, persistent, 'Unable to complete linking. Please try again.');
+    linkingPage(res.status(500), req.body.transaction, input.redirect_uri, persistent, 'Unable to complete linking. Please try again.');
   }
 });
 
