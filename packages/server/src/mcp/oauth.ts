@@ -3,6 +3,7 @@ import jwt from 'jsonwebtoken';
 import { z } from 'zod';
 import { User } from '../models/User.js';
 import { McpConnection } from '../models/McpConnection.js';
+import { McpClient } from '../models/McpClient.js';
 
 export const mcpScope = 'scheduling';
 export const scopeSchema = z.string().transform(value => [...new Set(value.trim().split(/\s+/))].sort().join(' '))
@@ -22,11 +23,33 @@ export function oauthConfig() {
   if (url.protocol !== 'https:' || url.origin !== origin || secret.length < 32 || secret === process.env.JWT_SECRET) {
     throw new Error('MCP OAuth requires an HTTPS origin and a secret of at least 32 characters');
   }
-  const redirect = new URL(redirectUri);
-  if (redirect.protocol !== 'https:' || redirect.username || redirect.password || redirect.hash) {
-    throw new Error('MCP OAuth redirect must be an HTTPS URL without credentials or fragment');
+  // Redirect URIs that dynamically registered clients may use; registration is disabled when empty.
+  const registrationRedirectUris = (process.env.MCP_OAUTH_REGISTRATION_REDIRECT_URIS ?? '')
+    .split(',').map(value => value.trim()).filter(Boolean);
+  for (const uri of [redirectUri, ...registrationRedirectUris]) {
+    const redirect = new URL(uri);
+    if (redirect.protocol !== 'https:' || redirect.username || redirect.password || redirect.hash) {
+      throw new Error('MCP OAuth redirect must be an HTTPS URL without credentials or fragment');
+    }
   }
-  return { origin, resource: `${origin}/mcp`, secret, clientId, clientSecret, redirectUri, allowedUserIds };
+  return { origin, resource: `${origin}/mcp`, secret, clientId, clientSecret, redirectUri, registrationRedirectUris, allowedUserIds };
+}
+
+// Resolves the static env-configured client or a dynamically registered one.
+// Registered clients lose redirect URIs that are removed from the allowlist.
+export async function findClient(clientId: string, config: NonNullable<ReturnType<typeof oauthConfig>>) {
+  if (clientId === config.clientId) {
+    return { clientId, redirectUris: [config.redirectUri], verifySecret: (secret?: string) => !!secret && matchesSecret(secret, config.clientSecret) };
+  }
+  if (!config.registrationRedirectUris.length) return null;
+  const client = await McpClient.findOne({ clientId });
+  if (!client) return null;
+  const secretHash = client.secretHash;
+  return {
+    clientId,
+    redirectUris: client.redirectUris.filter(uri => config.registrationRedirectUris.includes(uri)),
+    verifySecret: (secret?: string) => secretHash ? !!secret && matchesSecret(digest(secret), secretHash) : true,
+  };
 }
 
 export const authorizationSchema = z.object({
@@ -40,8 +63,10 @@ export const authorizationSchema = z.object({
   code_challenge_method: z.literal('S256'),
 });
 
-export function matchesAuthorization(input: z.infer<typeof authorizationSchema>, config: NonNullable<ReturnType<typeof oauthConfig>>) {
-  return input.client_id === config.clientId && input.redirect_uri === config.redirectUri && input.resource === config.resource;
+export async function matchesAuthorization(input: z.infer<typeof authorizationSchema>, config: NonNullable<ReturnType<typeof oauthConfig>>) {
+  if (input.resource !== config.resource) return false;
+  const client = await findClient(input.client_id, config);
+  return !!client && client.redirectUris.includes(input.redirect_uri);
 }
 
 export function issueMcpToken(userId: string, config: NonNullable<ReturnType<typeof oauthConfig>>, connection?: { id: string; scope: string; expiresAt: Date }) {
@@ -67,7 +92,7 @@ export async function eligibleMcpUser(userId: string, config: NonNullable<Return
 }
 
 export async function activeMcpConnection(id: string, config: NonNullable<ReturnType<typeof oauthConfig>>, userId?: string) {
-  return McpConnection.findOne({ _id: id, clientId: config.clientId, resource: config.resource,
+  return McpConnection.findOne({ _id: id, resource: config.resource,
     ...(userId ? { userId } : {}), revokedAt: null, expiresAt: { $gt: new Date() } });
 }
 

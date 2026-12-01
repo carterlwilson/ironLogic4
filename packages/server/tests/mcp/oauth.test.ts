@@ -11,6 +11,7 @@ import { User } from '../../src/models/User.js';
 import { McpAuthorizationCode } from '../../src/models/McpAuthorizationCode.js';
 import { McpConnection } from '../../src/models/McpConnection.js';
 import { McpRefreshToken } from '../../src/models/McpRefreshToken.js';
+import { McpClient } from '../../src/models/McpClient.js';
 import oauthRoutes from '../../src/routes/mcpOAuth.js';
 import mcpRoutes from '../../src/routes/mcp.js';
 import { digest, issueMcpToken, oauthConfig, verifyMcpToken } from '../../src/mcp/oauth.js';
@@ -23,6 +24,7 @@ async function fixture() {
     MCP_ALLOWED_USER_IDS: 'approved-user, second-user',
     MCP_OAUTH_SECRET: crypto.randomBytes(32).toString('hex'), MCP_OAUTH_CLIENT_ID: 'chatgpt-test',
     MCP_OAUTH_CLIENT_SECRET: 'oauth-test-secret', MCP_OAUTH_REDIRECT_URI: 'https://chatgpt.com/test-callback',
+    MCP_OAUTH_REGISTRATION_REDIRECT_URIS: 'https://claude.ai/api/mcp/auth_callback',
     JWT_SECRET: crypto.randomBytes(32).toString('hex'),
   });
   const config = oauthConfig()!;
@@ -30,7 +32,7 @@ async function fixture() {
     comparePassword: async (password: string) => password === 'TestPassword123!',
   });
   const users: any[] = [user('approved-user', 'owner@example.com', UserType.OWNER), user('second-user', 'member@example.com', UserType.CLIENT), user('denied-user', 'denied@example.com', UserType.OWNER)];
-  const codes: any[] = [], connections: any[] = [], tokens: any[] = [];
+  const codes: any[] = [], connections: any[] = [], tokens: any[] = [], clients: any[] = [];
   const mocks: any[] = [];
   let failTokenCreate = false;
   let failConnectionRead = false;
@@ -52,6 +54,8 @@ async function fixture() {
     const index = codes.findIndex(record => matches(record, filter));
     return index < 0 ? null : codes.splice(index, 1)[0];
   });
+  method(McpClient, 'create', create(clients));
+  method(McpClient, 'findOne', async (filter: any) => clients.find(record => matches(record, filter)) || null);
   method(McpConnection, 'create', create(connections));
   method(McpConnection, 'findOne', async (filter: any) => {
     if (failConnectionRead) throw new Error('Database unavailable');
@@ -119,7 +123,7 @@ async function fixture() {
   }
   const refresh = (token: string, changes = {}) => post('/oauth/token', { grant_type: 'refresh_token', client_id: config.clientId, client_secret: config.clientSecret, resource: config.resource, refresh_token: token, ...changes });
   const mcp = (token: string) => fetch(`${base}/mcp`, { method: 'POST', headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json', Accept: 'application/json, text/event-stream' }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/list' }) });
-  return { config, users, codes, connections, tokens, base, start, submit, link, post, refresh, mcp, exchangeArgs,
+  return { config, users, codes, connections, tokens, clients, base, start, submit, link, post, refresh, mcp, exchangeArgs,
     failTokens: () => { failTokenCreate = true; }, failReads: () => { failConnectionRead = true; },
     close: async () => {
       mocks.forEach(value => value.mock.restore());
@@ -376,4 +380,83 @@ test('legacy tokens survive until expiry but remain allowlisted; invalid token c
   assert.equal((await f.mcp(legacy)).status, 401);
   const missing = await fetch(`${f.base}/mcp`, { method: 'POST' });
   assert.equal(missing.status, 401); assert.match(missing.headers.get('www-authenticate')!, /resource_metadata=/);
+}));
+
+const claudeCallback = 'https://claude.ai/api/mcp/auth_callback';
+const register = (base: string, body: unknown) => fetch(`${base}/oauth/register`, {
+  method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
+});
+async function linkRegistered(f: Awaited<ReturnType<typeof fixture>>, clientId: string) {
+  const flow = await f.start('scheduling offline_access', { client_id: clientId, redirect_uri: claudeCallback });
+  assert.equal(flow.page.status, 200);
+  const linked = await f.submit(flow);
+  assert.equal(linked.status, 303);
+  const redirect = new URL(linked.headers.get('location')!);
+  assert.equal(`${redirect.origin}${redirect.pathname}`, claudeCallback);
+  return { code: redirect.searchParams.get('code')!, verifier: flow.verifier };
+}
+
+test('registration only accepts allowlisted redirect URIs and is advertised in discovery', () => using(async f => {
+  const discovery = await (await fetch(`${f.base}/.well-known/oauth-authorization-server`)).json();
+  assert.equal(discovery.registration_endpoint, `${f.config.origin}/oauth/register`);
+  assert.deepEqual(discovery.token_endpoint_auth_methods_supported, ['client_secret_post', 'none']);
+  for (const body of [{ redirect_uris: ['https://attacker.example/callback'] }, { redirect_uris: [claudeCallback, 'https://attacker.example/callback'] }, { redirect_uris: [] }, {}]) {
+    assert.equal((await register(f.base, body)).status, 400);
+  }
+  assert.equal(f.clients.length, 0);
+  const response = await register(f.base, { redirect_uris: [claudeCallback], client_name: 'Claude' });
+  assert.equal(response.status, 201);
+  const client = await response.json();
+  assert.equal(client.token_endpoint_auth_method, 'client_secret_post');
+  assert.ok(client.client_secret);
+  assert.deepEqual(client.redirect_uris, [claudeCallback]);
+  assert.equal(f.clients[0].secretHash, digest(client.client_secret));
+  assert.doesNotMatch(JSON.stringify(f.clients), new RegExp(client.client_secret));
+  // A registered client cannot use the static client's redirect URI.
+  assert.equal((await f.start('scheduling', { client_id: client.client_id })).page.status, 400);
+  assert.equal((await f.start('scheduling', { client_id: 'unregistered', redirect_uri: claudeCallback })).page.status, 400);
+}));
+
+test('a public registered client links with only a user login and PKCE', () => using(async f => {
+  const client = await (await register(f.base, { redirect_uris: [claudeCallback], token_endpoint_auth_method: 'none' })).json();
+  assert.equal(client.token_endpoint_auth_method, 'none');
+  assert.equal(client.client_secret, undefined);
+  const { code, verifier } = await linkRegistered(f, client.client_id);
+  const args = { grant_type: 'authorization_code', code, client_id: client.client_id, redirect_uri: claudeCallback, resource: f.config.resource, code_verifier: verifier };
+  assert.equal((await f.post('/oauth/token', { ...args, code_verifier: 'a'.repeat(43) })).status, 400);
+  assert.equal((await f.post('/oauth/token', { ...args, client_id: f.config.clientId, client_secret: f.config.clientSecret, redirect_uri: f.config.redirectUri })).status, 400);
+  const response = await f.post('/oauth/token', args);
+  assert.equal(response.status, 200);
+  const body = await response.json();
+  assert.equal(f.connections[0].clientId, client.client_id);
+  assert.equal((await f.mcp(body.access_token)).status, 200);
+  // Another client cannot use this client's refresh token.
+  assert.equal((await f.refresh(body.refresh_token)).status, 400);
+  const refreshed = await f.post('/oauth/token', { grant_type: 'refresh_token', client_id: client.client_id, resource: f.config.resource, refresh_token: body.refresh_token });
+  assert.equal(refreshed.status, 200);
+  assert.equal((await f.mcp((await refreshed.json()).access_token)).status, 200);
+}));
+
+test('a confidential registered client must present its secret', () => using(async f => {
+  const client = await (await register(f.base, { redirect_uris: [claudeCallback] })).json();
+  const { code, verifier } = await linkRegistered(f, client.client_id);
+  const args = { grant_type: 'authorization_code', code, client_id: client.client_id, redirect_uri: claudeCallback, resource: f.config.resource, code_verifier: verifier };
+  assert.equal((await f.post('/oauth/token', args)).status, 401);
+  assert.equal((await f.post('/oauth/token', { ...args, client_secret: 'wrong' })).status, 401);
+  assert.equal((await f.post('/oauth/token', { ...args, client_secret: f.config.clientSecret })).status, 401);
+  assert.equal((await f.post('/oauth/token', { ...args, client_secret: client.client_secret })).status, 200);
+}));
+
+test('registered clients still require an allowlisted user and stop working when their redirect is removed', () => using(async f => {
+  const client = await (await register(f.base, { redirect_uris: [claudeCallback], token_endpoint_auth_method: 'none' })).json();
+  const flow = await f.start('scheduling', { client_id: client.client_id, redirect_uri: claudeCallback });
+  assert.equal((await f.submit(flow, { email: 'denied@example.com' })).status, 401);
+  assert.equal(f.codes.length, 0);
+  process.env.MCP_OAUTH_REGISTRATION_REDIRECT_URIS = 'https://chatgpt.com/other-callback';
+  assert.equal((await f.start('scheduling', { client_id: client.client_id, redirect_uri: claudeCallback })).page.status, 400);
+  delete process.env.MCP_OAUTH_REGISTRATION_REDIRECT_URIS;
+  assert.equal((await register(f.base, { redirect_uris: [claudeCallback] })).status, 404);
+  const discovery = await (await fetch(`${f.base}/.well-known/oauth-authorization-server`)).json();
+  assert.equal(discovery.registration_endpoint, undefined);
+  assert.equal((await f.start('scheduling', { client_id: client.client_id, redirect_uri: claudeCallback })).page.status, 400);
 }));
