@@ -6,6 +6,7 @@ import { useBarbellCalculator } from './barbell-calculator/useBarbellCalculator'
 import { BarbellCalculatorDrawer } from './barbell-calculator/BarbellCalculatorDrawer';
 import { AddBenchmarkModal } from './AddBenchmarkModal';
 import { ActivityNotesBox } from './ActivityNotesBox';
+import { MyActivityNote } from './MyActivityNote';
 import type { WorkoutActivity, ISetCalculation } from '@ironlogic4/shared/types/programs';
 
 interface LiftActivityCardProps {
@@ -14,6 +15,7 @@ interface LiftActivityCardProps {
   onSetComplete: (activityId: string, setIndex: number) => void;
   onActivityComplete: (activityId: string) => void;
   onDataRefresh?: () => void;
+  onNoteSaved: (activityTemplateId: string, note: string) => void;
 }
 
 export function LiftActivityCard({
@@ -21,6 +23,7 @@ export function LiftActivityCard({
   progress,
   onSetComplete,
   onDataRefresh,
+  onNoteSaved,
 }: LiftActivityCardProps) {
   const [selectedSetIndex, setSelectedSetIndex] = useState(0);
   const [weightAdjustment, setWeightAdjustment] = useState(0);
@@ -98,6 +101,7 @@ export function LiftActivityCard({
 
         {/* Notes */}
         <ActivityNotesBox activity={activity} />
+        <MyActivityNote activity={activity} onNoteSaved={onNoteSaved} />
 
         {/* Weight Adjustment Row */}
         {currentSet?.calculatedWeightKg !== undefined && (

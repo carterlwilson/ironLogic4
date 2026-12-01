@@ -4,6 +4,7 @@ import { User } from '../models/User.js';
 import { Program } from '../models/Program.js';
 import { ActivityTemplate } from '../models/ActivityTemplate.js';
 import { BenchmarkTemplate } from '../models/BenchmarkTemplate.js';
+import { ClientActivityNote } from '../models/ClientActivityNote.js';
 import { BenchmarkType } from '@ironlogic4/shared';
 
 /**
@@ -107,6 +108,18 @@ export const getCurrentWeekWorkouts = async (
     // Create a map for quick lookup
     const templateMap = new Map(
       activityTemplates.map(template => [template._id.toString(), template])
+    );
+
+    // Fetch the user's own notes for these activity templates
+    const clientNotes = await ClientActivityNote.find({
+      userId,
+      activityTemplateId: { $in: Array.from(activityTemplateIds) }
+    })
+      .select('activityTemplateId note')
+      .lean();
+
+    const clientNoteMap = new Map(
+      clientNotes.map(n => [n.activityTemplateId, n.note])
     );
 
     // 9. Collect all unique templateRepMax IDs from sets and templateSubMax IDs from cardio activities
@@ -408,6 +421,7 @@ export const getCurrentWeekWorkouts = async (
           notes: activity.notes,
           templateName: template.name,
           templateNotes: template.notes,
+          clientNote: clientNoteMap.get(activity.activityTemplateId),
           setCalculations,
           // Cardio benchmark fields
           calculatedDistanceMeters,

@@ -1,18 +1,21 @@
 import { Card, Stack, Text, Group, Button, Badge, Paper } from '@mantine/core';
 import { ActivityProgress } from '../../pages/WorkoutPage';
 import { ActivityNotesBox } from './ActivityNotesBox';
+import { MyActivityNote } from './MyActivityNote';
 import type { WorkoutActivity } from '@ironlogic4/shared/types/programs';
 
 interface OtherActivityCardProps {
   activity: WorkoutActivity;
   progress: ActivityProgress;
   onActivityComplete: (activityId: string) => void;
+  onNoteSaved: (activityTemplateId: string, note: string) => void;
 }
 
 export function OtherActivityCard({
   activity,
   progress,
   onActivityComplete,
+  onNoteSaved,
 }: OtherActivityCardProps) {
   return (
     <Card
@@ -39,6 +42,7 @@ export function OtherActivityCard({
 
         {/* Notes */}
         <ActivityNotesBox activity={activity} />
+        <MyActivityNote activity={activity} onNoteSaved={onNoteSaved} />
 
         {/* Description */}
         {activity.description && (
