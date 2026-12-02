@@ -3,11 +3,12 @@ import crypto from 'node:crypto';
 
 const escapeHtml = (value: string) => value.replace(/[&<>"']/g, character => `&#${character.charCodeAt(0)};`);
 
-export function linkingPage(res: Response, transaction: string, persistent: boolean, error = '') {
+export function linkingPage(res: Response, transaction: string, redirectUri: string, persistent: boolean, error = '') {
   const nonce = crypto.randomBytes(16).toString('base64');
   res.setHeader('Cache-Control', 'no-store');
   res.setHeader('Referrer-Policy', 'strict-origin');
-  res.setHeader('Content-Security-Policy', `default-src 'none'; style-src 'nonce-${nonce}'; form-action 'self'; frame-ancestors 'none'`);
+  // Browsers apply form-action to the post-login redirect too, so the client's callback origin must be allowed.
+  res.setHeader('Content-Security-Policy', `default-src 'none'; style-src 'nonce-${nonce}'; form-action 'self' ${new URL(redirectUri).origin}; frame-ancestors 'none'`);
   res.type('html').send(`<!doctype html>
 <html lang="en">
 <head>
