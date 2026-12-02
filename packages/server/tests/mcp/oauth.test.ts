@@ -166,6 +166,7 @@ test('discovery advertises refresh and login form binds the browser without expo
   assert.doesNotMatch(flow.html, /IronLogic/);
   const styleNonce = flow.html.match(/<style nonce="([^"]+)"/)![1];
   assert.ok(flow.page.headers.get('content-security-policy')!.includes(`style-src 'nonce-${styleNonce}'`));
+  assert.ok(flow.page.headers.get('content-security-policy')!.includes("form-action 'self' https://chatgpt.com;"));
   assert.doesNotMatch(flow.html, /name="token"/);
   assert.equal((await f.start('scheduling other')).page.status, 400);
   assert.equal((await f.start('offline_access')).page.status, 400);
@@ -389,6 +390,8 @@ const register = (base: string, body: unknown) => fetch(`${base}/oauth/register`
 async function linkRegistered(f: Awaited<ReturnType<typeof fixture>>, clientId: string) {
   const flow = await f.start('scheduling offline_access', { client_id: clientId, redirect_uri: claudeCallback });
   assert.equal(flow.page.status, 200);
+  // Browsers check form-action against the post-login redirect, so the callback origin must be allowed.
+  assert.match(flow.page.headers.get('content-security-policy')!, /form-action 'self' https:\/\/claude\.ai;/);
   const linked = await f.submit(flow);
   assert.equal(linked.status, 303);
   const redirect = new URL(linked.headers.get('location')!);
