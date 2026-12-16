@@ -164,6 +164,7 @@ test('discovery advertises refresh and login form binds the browser without expo
   assert.equal(flow.page.headers.get('referrer-policy'), 'strict-origin');
   assert.match(flow.html, /Cully Strength/);
   assert.doesNotMatch(flow.html, /IronLogic/);
+  assert.doesNotMatch(flow.html, /ChatGPT/);
   const styleNonce = flow.html.match(/<style nonce="([^"]+)"/)![1];
   assert.ok(flow.page.headers.get('content-security-policy')!.includes(`style-src 'nonce-${styleNonce}'`));
   assert.ok(flow.page.headers.get('content-security-policy')!.includes("form-action 'self' https://chatgpt.com;"));
