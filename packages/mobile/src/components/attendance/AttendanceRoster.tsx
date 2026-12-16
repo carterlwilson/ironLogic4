@@ -153,7 +153,7 @@ export function AttendanceRoster({ slot, date, clients, clientMap, clientsLoadin
           <Button
             color="forestGreen"
             loading={submitting}
-            disabled={loading || roster.length === 0}
+            disabled={loading || error !== null || roster.length === 0}
             onClick={handleSubmit}
           >
             {alreadyRecorded ? 'Update Attendance' : 'Save Attendance'}

@@ -8,10 +8,13 @@ import type { FlatCoachTimeslot } from '../utils/coachScheduleUtils';
  * Roster state for taking attendance on one class and date: signed-up
  * clients plus any walk-ins, each marked present or absent. Seeds from
  * anything already recorded; unrecorded signed-up clients default to present.
+ * The roster follows slot.assignedClients, so a schedule refresh adds and drops
+ * sign-ups without losing unsaved marks.
  */
 export function useClassAttendance(slot: FlatCoachTimeslot, date: string) {
-  const [statuses, setStatuses] = useState<Record<string, AttendanceStatus>>({});
-  const [walkInIds, setWalkInIds] = useState<string[]>([]);
+  const [marks, setMarks] = useState<Record<string, AttendanceStatus>>({});
+  // Recorded clients and added walk-ins, whether or not they're also signed up
+  const [extraIds, setExtraIds] = useState<string[]>([]);
   const [alreadyRecorded, setAlreadyRecorded] = useState(false);
   const [loading, setLoading] = useState(false);
   const [submitting, setSubmitting] = useState(false);
@@ -22,40 +25,42 @@ export function useClassAttendance(slot: FlatCoachTimeslot, date: string) {
     setError(null);
     try {
       const response = await getClassAttendance(slot.timeslotId, date);
-      const signedUpIds = slot.assignedClients.map((c) => c.id);
-      const seeded: Record<string, AttendanceStatus> = {};
-      for (const id of signedUpIds) {
-        seeded[id] = AttendanceStatus.PRESENT;
-      }
-      for (const record of response.data) {
-        seeded[record.clientId] = record.status;
-      }
-      setStatuses(seeded);
-      setWalkInIds(response.data.map((r) => r.clientId).filter((id) => !signedUpIds.includes(id)));
+      setMarks(Object.fromEntries(response.data.map((r) => [r.clientId, r.status])));
+      setExtraIds(response.data.map((r) => r.clientId));
       setAlreadyRecorded(response.data.length > 0);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to load attendance');
     } finally {
       setLoading(false);
     }
-  }, [slot, date]);
+  }, [slot.timeslotId, date]);
 
   useEffect(() => {
     load();
   }, [load]);
 
+  const { statuses, walkInIds } = useMemo(() => {
+    const signedUpIds = slot.assignedClients.map((c) => c.id);
+    const walkInIds = extraIds.filter((id) => !signedUpIds.includes(id));
+    const statuses: Record<string, AttendanceStatus> = {};
+    for (const id of [...signedUpIds, ...walkInIds]) {
+      statuses[id] = marks[id] ?? AttendanceStatus.PRESENT;
+    }
+    return { statuses, walkInIds };
+  }, [slot.assignedClients, extraIds, marks]);
+
   const setStatus = useCallback((clientId: string, status: AttendanceStatus) => {
-    setStatuses((prev) => ({ ...prev, [clientId]: status }));
+    setMarks((prev) => ({ ...prev, [clientId]: status }));
   }, []);
 
   const addWalkIn = useCallback((clientId: string) => {
-    setWalkInIds((prev) => (prev.includes(clientId) ? prev : [...prev, clientId]));
-    setStatuses((prev) => ({ ...prev, [clientId]: AttendanceStatus.PRESENT }));
+    setExtraIds((prev) => (prev.includes(clientId) ? prev : [...prev, clientId]));
+    setMarks((prev) => ({ ...prev, [clientId]: AttendanceStatus.PRESENT }));
   }, []);
 
   const removeWalkIn = useCallback((clientId: string) => {
-    setWalkInIds((prev) => prev.filter((id) => id !== clientId));
-    setStatuses((prev) => {
+    setExtraIds((prev) => prev.filter((id) => id !== clientId));
+    setMarks((prev) => {
       const next = { ...prev };
       delete next[clientId];
       return next;
