@@ -6,7 +6,7 @@ import { useClientDirectory } from '../hooks/useClientDirectory';
 import { useCoachActiveSchedule } from '../hooks/useCoachActiveSchedule';
 import { AttendanceDayAccordion } from '../components/attendance/AttendanceDayAccordion';
 import { AttendanceRoster } from '../components/attendance/AttendanceRoster';
-import { getDateForDayOfWeek, type FlatCoachTimeslot } from '../utils/coachScheduleUtils';
+import { getDateForDayOfWeek } from '../utils/coachScheduleUtils';
 import { groupSlotsByDay } from '../utils/scheduleUtils';
 
 // Sunday(0) ... Saturday(6)
@@ -16,7 +16,9 @@ export const AttendancePage = () => {
   const { user } = useAuth();
   const { clients, clientMap, loading: clientsLoading, error: clientsError } = useClientDirectory();
   const { slots, loading, error } = useCoachActiveSchedule(clientMap);
-  const [selectedSlot, setSelectedSlot] = useState<FlatCoachTimeslot | null>(null);
+  // Look the open class up by ID so its roster follows schedule refreshes
+  const [selectedTimeslotId, setSelectedTimeslotId] = useState<string | null>(null);
+  const selectedSlot = slots.find((slot) => slot.timeslotId === selectedTimeslotId);
   const today = new Date().getDay();
   const [openDays, setOpenDays] = useState<string[]>([String(today)]);
 
@@ -51,7 +53,7 @@ export const AttendancePage = () => {
             clients={clients}
             clientMap={clientMap}
             clientsLoading={clientsLoading}
-            onBack={() => setSelectedSlot(null)}
+            onBack={() => setSelectedTimeslotId(null)}
           />
         ) : orderedDays.length === 0 ? (
           <Text c="dimmed" ta="center" py="xl">
@@ -69,7 +71,7 @@ export const AttendancePage = () => {
                   pm={pm}
                   isToday={dayOfWeek === today}
                   locked={dayOfWeek > today}
-                  onSelectClass={setSelectedSlot}
+                  onSelectClass={(slot) => setSelectedTimeslotId(slot.timeslotId)}
                 />
               );
             })}
