@@ -14,7 +14,7 @@ export function linkingPage(res: Response, transaction: string, redirectUri: str
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Connect Cully Strength to ChatGPT</title>
+  <title>Connect Cully Strength to your AI assistant</title>
   <style nonce="${nonce}">
     * { box-sizing: border-box; }
     body { margin: 0; min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 32px 16px; background: #f8f9fa; color: #1f2937; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; line-height: 1.5; }
@@ -46,19 +46,19 @@ export function linkingPage(res: Response, transaction: string, redirectUri: str
     <section class="card" aria-labelledby="login-title">
       <svg class="shield" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 3v6c0 5-8 9-8 9s-8-4-8-9V6l8-3z"/><path d="m9 12 2 2 4-4"/></svg>
       <p class="brand">Cully Strength</p>
-      <h1 id="login-title">Connect to ChatGPT</h1>
+      <h1 id="login-title">Connect your AI assistant</h1>
       <p class="intro">Sign in to your Cully Strength account.</p>
       ${error ? `<div class="alert" role="alert">${escapeHtml(error)}</div>` : ''}
       <form method="post" action="/oauth/authorize">
         <input type="hidden" name="transaction" value="${escapeHtml(transaction)}">
         <div class="field"><label for="email">Email Address <span class="required" aria-hidden="true">*</span></label><input class="input" id="email" type="email" name="email" placeholder="your@email.com" required autocomplete="username"></div>
         <div class="field"><label for="password">Password <span class="required" aria-hidden="true">*</span></label><input class="input" id="password" type="password" name="password" placeholder="Your password" required autocomplete="current-password"></div>
-        <p class="permissions">ChatGPT can look up clients and manage schedule enrollment using your existing permissions.</p>
-        <label class="consent"><input type="checkbox" name="consent" value="yes" required><span>I authorize scheduling access${persistent ? ' and allow ChatGPT to stay connected for up to 365 days without signing in again' : ''}.</span></label>
+        <p class="permissions">Your AI assistant can look up clients and manage schedule enrollment using your existing permissions.</p>
+        <label class="consent"><input type="checkbox" name="consent" value="yes" required><span>I authorize scheduling access${persistent ? ' and allow it to stay connected for up to 365 days without signing in again' : ''}.</span></label>
         <button type="submit">Sign In &amp; Connect</button>
       </form>
     </section>
-    <p class="security">Your connection is secure and encrypted. Your password is not shared with ChatGPT.</p>
+    <p class="security">Your connection is secure and encrypted. Your password is not shared with your AI assistant.</p>
   </main>
 </body>
 </html>`);
