@@ -19,8 +19,8 @@ router.get('/:id', verifyToken, getActivityGroupById);
 
 router.post('/', verifyToken, requireOwnerOrAdminForGym, createActivityGroup);
 
-router.put('/:id', verifyToken, updateActivityGroup);
+router.put('/:id', verifyToken, requireOwnerOrAdminForGym, updateActivityGroup);
 
-router.delete('/:id', verifyToken, deleteActivityGroup);
+router.delete('/:id', verifyToken, requireOwnerOrAdminForGym, deleteActivityGroup);
 
 export default router;

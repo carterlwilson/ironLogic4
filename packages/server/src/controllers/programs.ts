@@ -163,9 +163,9 @@ export const createProgram = async (
 
     const programData = validation.data;
 
-    // For owners, ensure they can only create programs for their own gym
-    if (req.user?.userType === 'owner') {
-      if (programData.gymId !== req.user.gymId) {
+    // Only admins can create programs outside their own gym
+    if (req.user?.userType !== 'admin') {
+      if (programData.gymId !== req.user?.gymId) {
         res.status(403).json({
           success: false,
           error: 'You can only create programs for your own gym',

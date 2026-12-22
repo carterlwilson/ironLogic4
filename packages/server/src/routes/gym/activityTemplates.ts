@@ -27,10 +27,10 @@ router.post('/', verifyToken, requireGymStaffAccess, createActivityTemplate);
 
 // PUT /api/gym/activity-templates/:id - Update activity template
 // Owner/Admin access with gym scoping
-router.put('/:id', verifyToken, updateActivityTemplate);
+router.put('/:id', verifyToken, requireGymStaffAccess, updateActivityTemplate);
 
 // DELETE /api/gym/activity-templates/:id - Delete activity template
 // Owner/Admin access with gym scoping
-router.delete('/:id', verifyToken, deleteActivityTemplate);
+router.delete('/:id', verifyToken, requireGymStaffAccess, deleteActivityTemplate);
 
 export default router;

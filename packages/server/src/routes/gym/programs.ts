@@ -30,11 +30,11 @@ router.post('/', verifyToken, requireGymStaffAccess, createProgram);
 
 // PUT /api/gym/programs/:id - Update program
 // Owner/Admin access with gym scoping
-router.put('/:id', verifyToken, updateProgram);
+router.put('/:id', verifyToken, requireGymStaffAccess, updateProgram);
 
 // DELETE /api/gym/programs/:id - Delete program (soft delete)
 // Owner/Admin access with gym scoping
-router.delete('/:id', verifyToken, deleteProgram);
+router.delete('/:id', verifyToken, requireGymStaffAccess, deleteProgram);
 
 // POST /api/gym/programs/:id/assign-all-clients - Assign program to every client in the gym
 // Owner/Admin access with gym scoping
