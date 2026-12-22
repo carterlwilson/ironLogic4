@@ -1,10 +1,20 @@
-# IronLogic4 ChatGPT scheduling integration
+# IronLogic4 MCP integration
 
-The stateless Streamable HTTP endpoint is `/mcp`. It exposes exactly the seven operation IDs in `ironlogic4-chatgpt-scheduling-openapi-v2.yaml`. No scheduling tools or existing backend enrollment permissions change in this update. Authentication fields are removed from MCP text and structured responses, including refresh tokens exposed by the existing client API serializer.
+The stateless Streamable HTTP endpoint is `/mcp`. Tools are defined in `src/mcp/scheduling.ts`, and each one calls an existing API route as the linked user, so backend roles and gym scope still apply.
+
+- **Read:** clients, coaches, activity groups and templates, benchmark templates, programs and progress, schedules, attendance, the caller's own schedule, benchmarks and workouts, and (admins only) gyms and users. Routes whose data is already returned by another tool have no tool of their own.
+- **Write:** everything an owner can change in their own gym: clients (including invitations and benchmarks), coaches, schedule templates, active schedules and enrollment, attendance, programs and progress, activity templates and groups, and benchmark templates. Coaches can use the same tools within their existing permissions; managing coaches and activity groups is limited to owners and admins.
+- **Not available:** resetting a coach's password, because the new password would appear in the conversation (coaches use Forgot Password instead), and editing the gym record or users of other roles, which the API limits to admins.
+
+Tools that replace a whole list (`replaceClientBenchmarks`, `updateScheduleTemplate`, `updateProgram`, `updateBenchmarkTemplate`, `submitClassAttendance`) remove anything left out, as the API does. Their descriptions tell the assistant to read the current data first. Confirmation before writes is an instruction to the assistant, not something the server enforces.
+
+The seven original scheduling tools match `ironlogic4-chatgpt-scheduling-openapi-v2.yaml`. Authentication fields are removed from MCP text and structured responses, including refresh tokens exposed by the existing client API serializer and the generated passwords returned when a client or coach is created. They set a password through Forgot Password.
+
+The OAuth scope is still named `scheduling`, although it now covers every tool. Connections made before this change gain the new tools without consenting again; set `revokedAt` on them to require relinking.
 
 ## Account linking
 
-The linking page at `/oauth/authorize` now accepts the user's normal IronLogic4 email and password. It uses the existing login validation and password comparison method, without invoking application login or creating application refresh tokens. Credentials are sent only to the backend over HTTPS, are not retained on retry, and never enter ChatGPT messages or tool arguments. A required consent checkbox explains scheduling access and, when requested, a connection lasting up to 365 days.
+The linking page at `/oauth/authorize` now accepts the user's normal IronLogic4 email and password. It uses the existing login validation and password comparison method, without invoking application login or creating application refresh tokens. Credentials are sent only to the backend over HTTPS, are not retained on retry, and never enter ChatGPT messages or tool arguments. A required consent checkbox covers the access described on the page and, when requested, a connection lasting up to 365 days.
 
 Only existing, non-invited users in the effective allowlist can link. Authentication failures use the same generic message for unknown accounts, bad passwords, and ineligible users. A separate limit permits 10 authorization submissions per IP per 15 minutes, alongside the existing server rate limiter. Each five-minute signed linking transaction is bound to a random browser nonce in a Secure, HttpOnly, SameSite=Lax `__Host-mcp-link` cookie. Submissions reject missing/mismatched cookies and cross-origin requests; successful linking clears the cookie. Local browser testing requires HTTPS because the production cookie settings remain enabled.
 
@@ -34,7 +44,7 @@ With `offline_access`, code exchange creates a connection with a fixed expiry ex
 
 OAuth connections and hashed refresh tokens use separate `McpConnection` and `McpRefreshToken` collections. Every refresh atomically consumes the previous token and creates a new token while preserving the original connection expiry. Consumed hashes are retained until that expiry to detect reuse. A reused token revokes the entire connection, including its current access token. Concurrent use of the same refresh token can therefore require relinking; clients should serialize refresh requests. Persistence failures return no tokens and revoke partially issued connections where possible. Database errors also prevent MCP connection verification.
 
-New access tokens contain a connection ID, subject, issuer, resource audience, and granted scopes, and expire at the earlier of 30 minutes or connection expiry. MCP calls and refresh check connection expiry/revocation, account existence, invitation status, and the current allowlist. Tokens never contain the application `userId` claim and cannot authenticate to the application API. The adapter creates an internal transient application JWT for the linked user and delegates only the seven allowed operations to existing local API routes.
+New access tokens contain a connection ID, subject, issuer, resource audience, and granted scopes, and expire at the earlier of 30 minutes or connection expiry. MCP calls and refresh check connection expiry/revocation, account existence, invitation status, and the current allowlist. Tokens never contain the application `userId` claim and cannot authenticate to the application API. The adapter creates an internal transient application JWT for the linked user and delegates only the defined operations to existing local API routes.
 
 For immediate revocation of an individual connection, set its `revokedAt` in MongoDB. Removing an account from the Render allowlist blocks all its connections. Rotating `MCP_OAUTH_SECRET` invalidates all MCP access tokens, but does not remove stored refresh authorizations; rotate the OAuth client secret or revoke connections as well if those must be invalidated. OAuth refresh tokens are independent of application password changes and application logout; those behaviors are unchanged in this update.
 
@@ -42,7 +52,7 @@ For immediate revocation of an individual connection, set its `revokedAt` in Mon
 
 Provision the unique/TTL indexes on `McpAuthorizationCode`, `McpConnection`, and `McpRefreshToken` if production disables Mongoose automatic indexes. Expiry is explicitly checked even before MongoDB's TTL cleanup. No User migration or existing application refresh-token migration is required.
 
-After deployment, refresh the MCP connection metadata in ChatGPT so it sees refresh-token support and `offline_access`. Relink once using the allowed account's normal email/password and persistent consent. Verify the token response includes a refresh token when `offline_access` was requested. Existing MCP access tokens without a connection ID remain accepted until their original expiry, subject to eligibility and the allowlist, but have no refresh authorization and require relinking.
+After deployment, refresh the MCP connection metadata in ChatGPT so it sees the current tools, refresh-token support and `offline_access`. Relink once using the allowed account's normal email/password and persistent consent. Verify the token response includes a refresh token when `offline_access` was requested. Existing MCP access tokens without a connection ID remain accepted until their original expiry, subject to eligibility and the allowlist, but have no refresh authorization and require relinking.
 
 Verify a client lookup and the linked account's existing enrollment permissions. After the access token expires, confirm ChatGPT refreshes through `/oauth/token` and performs another lookup without prompting for login. Backend access expires after 365 days even with regular use, requiring fresh consent and login. Deployment and live ChatGPT refresh verification are not performed by the local test suite.
 
@@ -50,7 +60,7 @@ Availability stays `{success, data: [...]}`. Active schedule `id` and timeslot `
 
 ## Verification
 
-Run `npm run test:mcp`, `npm run typecheck`, and `npm run build` from `packages/server`. Tests use the MCP SDK over in-memory and temporary HTTP transports, with mocked MongoDB persistence. They cover allowlist precedence, login eligibility/consent/browser binding/rate limits, code bindings/expiry/replay, rotation/reuse/concurrency, account removal, persistence failure, the fixed yearly expiry, legacy tokens, distinct user identities and backend roles, and the seven-tool contract and secret redaction. Mocked persistence is not a substitute for validating production MongoDB indexes or live ChatGPT automatic refresh.
+Run `npm run test:mcp`, `npm run typecheck`, and `npm run build` from `packages/server`. Tests use the MCP SDK over in-memory and temporary HTTP transports, with mocked MongoDB persistence. They cover allowlist precedence, login eligibility/consent/browser binding/rate limits, code bindings/expiry/replay, rotation/reuse/concurrency, account removal, persistence failure, the fixed yearly expiry, legacy tokens, distinct user identities and backend roles, and the tool contract and secret redaction. Mocked persistence is not a substitute for validating production MongoDB indexes or live ChatGPT automatic refresh.
 
 The existing `npm test` integration suite writes fixtures to the configured database. Run it only with a designated test database and running backend. Repository lint currently has no ESLint configuration.
 

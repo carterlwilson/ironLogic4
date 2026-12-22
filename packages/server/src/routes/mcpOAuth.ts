@@ -116,7 +116,7 @@ router.post('/oauth/authorize', loginLimiter, async (req, res) => {
   const persistent = input.scope.includes('offline_access');
   const credentials = LoginSchema.safeParse(req.body);
   if (!credentials.success || req.body.consent !== 'yes') {
-    linkingPage(res.status(400), req.body.transaction, input.redirect_uri, persistent, 'Enter your email and password and authorize scheduling access.'); return;
+    linkingPage(res.status(400), req.body.transaction, input.redirect_uri, persistent, 'Enter your email and password and authorize access.'); return;
   }
   try {
     const user = await User.findOne({ email: credentials.data.email }).select('+password');
