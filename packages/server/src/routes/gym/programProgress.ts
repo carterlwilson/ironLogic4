@@ -1,5 +1,5 @@
 import express from 'express';
-import { verifyToken } from '../../middleware/auth.js';
+import { verifyToken, requireGymStaffAccess } from '../../middleware/auth.js';
 import {
   updateProgress,
   advanceWeek,
@@ -14,10 +14,10 @@ router.get('/', verifyToken, getCurrentProgress);
 
 // PUT /api/gym/programs/:id/progress - Update progress to specific block/week
 // Owner/Admin access with gym scoping
-router.put('/', verifyToken, updateProgress);
+router.put('/', verifyToken, requireGymStaffAccess, updateProgress);
 
 // POST /api/gym/programs/:id/progress/advance - Move to next week
 // Owner/Admin access with gym scoping
-router.post('/advance', verifyToken, advanceWeek);
+router.post('/advance', verifyToken, requireGymStaffAccess, advanceWeek);
 
 export default router;

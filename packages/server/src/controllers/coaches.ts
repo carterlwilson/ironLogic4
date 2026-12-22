@@ -123,8 +123,8 @@ export const getCoachById = async (
       return;
     }
 
-    // Gym scoping: owners can only access their gym's coaches
-    if (req.user?.userType === UserType.OWNER && coach.gymId !== req.user.gymId) {
+    // Gym scoping: owners and coaches can only access their gym's coaches
+    if (req.user?.userType !== UserType.ADMIN && coach.gymId !== req.user?.gymId) {
       res.status(403).json({
         success: false,
         error: 'Access denied. You can only access your own gym\'s coaches.',

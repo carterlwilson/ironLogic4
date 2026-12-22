@@ -38,6 +38,18 @@ export function useCoachActiveSchedule(clientMap: Map<string, DirectoryClient>) 
     refresh();
   }, [refresh]);
 
+  // A backgrounded PWA resumes without remounting, so re-fetch on return to
+  // pick up members who joined or left a class meanwhile.
+  useEffect(() => {
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === 'visible') {
+        refresh();
+      }
+    };
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+    return () => document.removeEventListener('visibilitychange', handleVisibilityChange);
+  }, [refresh]);
+
   const slots = useMemo(
     () => (user ? flattenAndFilterToCoach(schedules, user.id, clientMap) : []),
     [schedules, user, clientMap]

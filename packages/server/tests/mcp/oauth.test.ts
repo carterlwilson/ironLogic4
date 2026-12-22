@@ -353,7 +353,7 @@ test('two linked users keep separate identities and backend roles over HTTP MCP'
     const client = new Client({ name: 'http-test', version: '1' });
     try {
       await client.connect(new StreamableHTTPClientTransport(new URL(`${f.base}/mcp`), { requestInit: { headers: { Authorization: `Bearer ${linked.body.access_token}` } } }));
-      assert.equal((await client.listTools()).tools.length, 7);
+      assert.equal((await client.listTools()).tools.length, 56);
       const lookup = await client.callTool({ name: 'searchClients', arguments: {} });
       assert.deepEqual(lookup.structuredContent, { success: true, data: [{ id: userId }] });
       const write = await client.callTool({ name: 'addClientToActiveTimeslot', arguments: { id: 'active-id', timeslotId: 'slot-id', clientId: 'client-id' } });

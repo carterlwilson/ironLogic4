@@ -111,7 +111,7 @@ export const getActivityTemplateById = async (
     }
 
     // Check access permissions
-    if (req.user?.userType === 'owner' && template.gymId.toString() !== req.user.gymId) {
+    if (req.user?.userType !== 'admin' && (template.gymId as any)?.id !== req.user?.gymId) {
       res.status(403).json({
         success: false,
         error: 'Access denied. You can only access your own gym\'s templates.',
@@ -155,9 +155,9 @@ export const createActivityTemplate = async (
 
     const templateData = validation.data;
 
-    // For owners, ensure they can only create templates for their own gym
-    if (req.user?.userType === 'owner') {
-      if (templateData.gymId !== req.user.gymId) {
+    // Only admins can create templates outside their own gym
+    if (req.user?.userType !== 'admin') {
+      if (templateData.gymId !== req.user?.gymId) {
         res.status(403).json({
           success: false,
           error: 'You can only create templates for your own gym',
@@ -225,7 +225,7 @@ export const updateActivityTemplate = async (
     }
 
     // Check access permissions
-    if (req.user?.userType === 'owner' && template.gymId.toString() !== req.user.gymId) {
+    if (req.user?.userType !== 'admin' && template.gymId.toString() !== req.user?.gymId) {
       res.status(403).json({
         success: false,
         error: 'Access denied. You can only update your own gym\'s templates.',
@@ -288,7 +288,7 @@ export const deleteActivityTemplate = async (
     }
 
     // Check access permissions
-    if (req.user?.userType === 'owner' && template.gymId.toString() !== req.user.gymId) {
+    if (req.user?.userType !== 'admin' && template.gymId.toString() !== req.user?.gymId) {
       res.status(403).json({
         success: false,
         error: 'Access denied. You can only delete your own gym\'s templates.',
