@@ -189,7 +189,7 @@ function extractTokenFromHeader(req: Request): string | null {
 /**
  * Middleware for gym-scoped access - owners can only access their own gym's data, admins have full access
  *
- * For OWNER/CLIENT users: Verifies they have a gym assignment (req.user.gymId exists)
+ * For OWNER users: Verifies they have a gym assignment (req.user.gymId exists)
  * For ADMIN users: Allows full access across all gyms
  *
  * Controllers are responsible for using req.user.gymId for gym scoping.
@@ -211,8 +211,8 @@ export const requireOwnerOrAdminForGym = (req: AuthenticatedRequest, res: Respon
     return;
   }
 
-  // Owners and Clients must have a gym assignment
-  if (user.userType === UserType.OWNER || user.userType === UserType.CLIENT) {
+  // Owners must have a gym assignment
+  if (user.userType === UserType.OWNER) {
     if (!user.gymId) {
       res.status(400).json({
         success: false,

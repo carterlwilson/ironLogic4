@@ -94,7 +94,7 @@ export const getActivityGroupById = async (
       return;
     }
 
-    if (req.user?.userType === 'owner' && group.gymId.toString() !== req.user.gymId) {
+    if (req.user?.userType !== 'admin' && (group.gymId as any)?.id !== req.user?.gymId) {
       res.status(403).json({
         success: false,
         error: 'Access denied. You can only access your own gym\'s groups.',
@@ -135,8 +135,8 @@ export const createActivityGroup = async (
 
     const groupData = validation.data;
 
-    if (req.user?.userType === 'owner') {
-      if (groupData.gymId !== req.user.gymId) {
+    if (req.user?.userType !== 'admin') {
+      if (groupData.gymId !== req.user?.gymId) {
         res.status(403).json({
           success: false,
           error: 'You can only create groups for your own gym',
@@ -200,7 +200,7 @@ export const updateActivityGroup = async (
       return;
     }
 
-    if (req.user?.userType === 'owner' && group.gymId.toString() !== req.user.gymId) {
+    if (req.user?.userType !== 'admin' && group.gymId.toString() !== req.user?.gymId) {
       res.status(403).json({
         success: false,
         error: 'Access denied. You can only update your own gym\'s groups.',
@@ -259,7 +259,7 @@ export const deleteActivityGroup = async (
       return;
     }
 
-    if (req.user?.userType === 'owner' && group.gymId.toString() !== req.user.gymId) {
+    if (req.user?.userType !== 'admin' && group.gymId.toString() !== req.user?.gymId) {
       res.status(403).json({
         success: false,
         error: 'Access denied. You can only delete your own gym\'s groups.',

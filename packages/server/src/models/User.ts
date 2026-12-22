@@ -131,6 +131,7 @@ const userSchema = new Schema<UserDocument>(
         delete (ret as any)._id;
         delete (ret as any).__v;
         if (ret.password) delete (ret as any).password; // Never include password in JSON responses
+        delete (ret as any).refreshTokens; // Login credentials, never include in JSON responses
 
         // Transform _id to id for benchmark subdocuments
         if (ret.currentBenchmarks && Array.isArray(ret.currentBenchmarks)) {

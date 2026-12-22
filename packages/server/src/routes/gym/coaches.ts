@@ -1,6 +1,7 @@
 import express from 'express';
 import {
   verifyToken,
+  requireGymStaffAccess,
   requireOwnerOrAdminForGym,
 } from '../../middleware/auth.js';
 import {
@@ -15,21 +16,21 @@ import {
 const router = express.Router();
 
 // List all coaches (with pagination and filtering)
-router.get('/', verifyToken, getAllCoaches);
+router.get('/', verifyToken, requireGymStaffAccess, getAllCoaches);
 
 // Get a single coach by ID
-router.get('/:id', verifyToken, getCoachById);
+router.get('/:id', verifyToken, requireGymStaffAccess, getCoachById);
 
 // Create a new coach (requires owner or admin permissions)
 router.post('/', verifyToken, requireOwnerOrAdminForGym, createCoach);
 
 // Update a coach
-router.put('/:id', verifyToken, updateCoach);
+router.put('/:id', verifyToken, requireOwnerOrAdminForGym, updateCoach);
 
 // Delete a coach
-router.delete('/:id', verifyToken, deleteCoach);
+router.delete('/:id', verifyToken, requireOwnerOrAdminForGym, deleteCoach);
 
 // Reset coach password
-router.post('/:id/reset-password', verifyToken, resetCoachPassword);
+router.post('/:id/reset-password', verifyToken, requireOwnerOrAdminForGym, resetCoachPassword);
 
 export default router;
