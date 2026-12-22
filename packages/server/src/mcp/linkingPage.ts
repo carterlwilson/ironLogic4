@@ -53,8 +53,8 @@ export function linkingPage(res: Response, transaction: string, redirectUri: str
         <input type="hidden" name="transaction" value="${escapeHtml(transaction)}">
         <div class="field"><label for="email">Email Address <span class="required" aria-hidden="true">*</span></label><input class="input" id="email" type="email" name="email" placeholder="your@email.com" required autocomplete="username"></div>
         <div class="field"><label for="password">Password <span class="required" aria-hidden="true">*</span></label><input class="input" id="password" type="password" name="password" placeholder="Your password" required autocomplete="current-password"></div>
-        <p class="permissions">ChatGPT can look up clients and manage schedule enrollment using your existing permissions.</p>
-        <label class="consent"><input type="checkbox" name="consent" value="yes" required><span>I authorize scheduling access${persistent ? ' and allow ChatGPT to stay connected for up to 365 days without signing in again' : ''}.</span></label>
+        <p class="permissions">Using your existing permissions, ChatGPT can view gym data, including clients, coaches, benchmarks, programs, schedules and attendance. It can also add, change and permanently delete that data, email client invitations and manage schedules.</p>
+        <label class="consent"><input type="checkbox" name="consent" value="yes" required><span>I authorize this access${persistent ? ' and allow ChatGPT to stay connected for up to 365 days without signing in again' : ''}.</span></label>
         <button type="submit">Sign In &amp; Connect</button>
       </form>
     </section>
