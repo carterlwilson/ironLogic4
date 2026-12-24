@@ -19,6 +19,7 @@ import { sendInviteEmail } from '../utils/emailService.js';
 import { buildGymScope } from '../utils/gymScope.js';
 import { logUserDeletion } from '../utils/deletedUserLog.js';
 import { removeClientScheduleAssignments } from '../utils/removeClientScheduleAssignments.js';
+import { recordProgramAssigned, recordProgramUnassigned, recordProgramWeek } from '../services/programHistory.js';
 
 async function applyProgramAssignment(
   client: UserDocument,
@@ -44,6 +45,7 @@ async function applyProgramAssignment(
       totalWeeksCompleted: 0,
     };
     await program.save();
+    await recordProgramWeek(program);
   }
   client.programId = programId;
   return true;
@@ -271,6 +273,7 @@ export const createClient = async (
     });
 
     const savedClient = await newClient.save();
+    if (programId) await recordProgramAssigned([savedClient.id], programId, gymId);
 
     // Populate program if it was assigned
     const populatedClient = programId
@@ -367,6 +370,7 @@ export const updateClient = async (
       if (validatedData.programId === null || validatedData.programId === '') {
         // Unassign program — use $unset to avoid triggering full document validation
         await User.findByIdAndUpdate(id, { $unset: { programId: 1 } });
+        await recordProgramUnassigned(id);
         client.programId = undefined;
       } else {
         // Validate and assign program
@@ -374,6 +378,7 @@ export const updateClient = async (
         if (!assigned) return;
         // Persist programId change without triggering full document validation on stale fields
         await User.findByIdAndUpdate(id, { programId: client.programId });
+        await recordProgramAssigned([id], validatedData.programId, client.gymId!);
       }
     }
 
@@ -461,6 +466,7 @@ export const deleteClient = async (
 
     await User.findByIdAndDelete(id);
     await removeClientScheduleAssignments(id);
+    await recordProgramUnassigned(id);
     void logUserDeletion(client, req.user, 'clients.deleteClient');
 
     const response: ApiResponse<null> = {
@@ -539,6 +545,7 @@ export const assignProgram = async (
     const assigned = await applyProgramAssignment(client, programId, res);
     if (!assigned) return;
     await client.save();
+    await recordProgramAssigned([id], programId, client.gymId!);
 
     // Return updated client with populated program
     const updatedClient = await User.findById(id).select('-password').populate('programId');
@@ -638,6 +645,7 @@ export const sendClientInvite = async (
       user.inviteTokenUsed = false;
       if (programId) user.programId = programId;
       await user.save();
+      if (programId) await recordProgramAssigned([user.id], programId, gymId);
     } else {
       // Create a new pending user record
       user = new User({
@@ -672,6 +680,9 @@ export const sendClientInvite = async (
       });
       return;
     }
+
+    // Recorded only now because a new user is removed again when the email fails
+    if (programId && !existingUser) await recordProgramAssigned([user.id], programId, gymId);
 
     res.status(200).json({
       success: true,
@@ -738,6 +749,7 @@ export const unassignProgram = async (
     // Unassign the program
     client.programId = undefined;
     await client.save();
+    await recordProgramUnassigned(id);
 
     // Return updated client
     const updatedClient = await User.findById(id).select('-password');
