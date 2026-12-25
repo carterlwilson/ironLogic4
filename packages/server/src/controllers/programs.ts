@@ -12,6 +12,7 @@ import {
   UserType
 } from '@ironlogic4/shared';
 import { buildGymScope } from '../utils/gymScope.js';
+import { recordProgramAssigned, recordProgramWeek } from '../services/programHistory.js';
 
 /**
  * Get all programs with pagination and filtering
@@ -377,12 +378,13 @@ export const assignProgramToAllClients = async (
         totalWeeksCompleted: 0,
       };
       await program.save();
+      await recordProgramWeek(program);
     }
 
-    const result = await User.updateMany(
-      { userType: UserType.CLIENT, gymId: program.gymId },
-      { programId: program.id }
-    );
+    const clientQuery = { userType: UserType.CLIENT, gymId: program.gymId };
+    const result = await User.updateMany(clientQuery, { programId: program.id });
+    const clients = await User.find(clientQuery).select('_id');
+    await recordProgramAssigned(clients.map(c => c.id), program.id, program.gymId);
 
     const response: ApiResponse<{ updatedCount: number }> = {
       success: true,
