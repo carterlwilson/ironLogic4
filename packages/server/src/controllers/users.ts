@@ -8,6 +8,7 @@ import { z } from 'zod';
 import { generateRandomPassword } from '../utils/auth.js';
 import { logUserDeletion } from '../utils/deletedUserLog.js';
 import { removeClientScheduleAssignments } from '../utils/removeClientScheduleAssignments.js';
+import { recordProgramUnassigned } from '../services/programHistory.js';
 
 // Update user schema for validation
 const UpdateUserSchema = z.object({
@@ -275,6 +276,7 @@ export const deleteUser = async (
     }
 
     await removeClientScheduleAssignments(id);
+    await recordProgramUnassigned(id);
     void logUserDeletion(user, req.user, 'users.deleteUser');
 
     res.json({
