@@ -1,4 +1,4 @@
-import { Modal, Stack, Group, TextInput, Button, Grid, Paper, Text, ActionIcon, Checkbox, PasswordInput, Alert, CopyButton, Tooltip, Select, Tabs } from '@mantine/core';
+import { Modal, Stack, Group, TextInput, Button, Grid, Paper, Text, ActionIcon, Checkbox, PasswordInput, Alert, CopyButton, Tooltip, Select, Switch, Tabs } from '@mantine/core';
 import { useForm } from '@mantine/form';
 import { IconMail, IconUser, IconRefresh, IconCopy, IconCheck, IconAlertCircle, IconSend } from '@tabler/icons-react';
 import { useState } from 'react';
@@ -25,7 +25,7 @@ export function AddClientModal({ opened, onClose, onSubmit, loading = false, gym
   const { options: programOptions, isLoading: programsLoading } = useProgramOptions(gymId);
 
   const inviteForm = useForm<InviteClientRequest>({
-    initialValues: { email: '', programId: '' },
+    initialValues: { email: '', programId: '', isTrial: true },
     validate: {
       email: (value) => {
         if (!value) return 'Email is required';
@@ -57,6 +57,7 @@ export function AddClientModal({ opened, onClose, onSubmit, loading = false, gym
       password: generatePassword(),
       generatePassword: true,
       programId: '',
+      isTrial: true,
     },
     validate: {
       firstName: (value) => {
@@ -251,6 +252,13 @@ export function AddClientModal({ opened, onClose, onSubmit, loading = false, gym
                 {...form.getInputProps('programId')}
               />
 
+              <Switch
+                label="On trial"
+                description="Turn off for someone who is already a member"
+                color="forestGreen"
+                {...form.getInputProps('isTrial', { type: 'checkbox' })}
+              />
+
               <Stack gap="xs">
                 <Checkbox
                   label="Auto-generate password"
@@ -339,6 +347,13 @@ export function AddClientModal({ opened, onClose, onSubmit, loading = false, gym
                   disabled={programsLoading}
                   clearable
                   {...inviteForm.getInputProps('programId')}
+                />
+
+                <Switch
+                  label="On trial"
+                  description="Turn off for someone who is already a member"
+                  color="forestGreen"
+                  {...inviteForm.getInputProps('isTrial', { type: 'checkbox' })}
                 />
 
                 {inviteError && (

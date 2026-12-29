@@ -8,6 +8,7 @@ export interface DirectoryClient {
   email: string;
   firstName?: string;
   lastName?: string;
+  isTrial?: boolean;
 }
 
 /**
@@ -44,6 +45,7 @@ export function useClientDirectory() {
           email: user.email,
           firstName: user.firstName,
           lastName: user.lastName,
+          isTrial: user.isTrial,
         }));
 
       setClients(clientList);

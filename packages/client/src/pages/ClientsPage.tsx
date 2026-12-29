@@ -5,7 +5,7 @@ import { Navigate } from 'react-router-dom';
 import React, { useMemo } from 'react';
 import type { User } from '@ironlogic4/shared/types/users';
 import { useClientManagement } from '../hooks/useClientManagement';
-import { useClientSearch } from '../hooks/useClientSearch';
+import { useClientSearch, type TrialFilter } from '../hooks/useClientSearch';
 import { useProgramList } from '../hooks/usePrograms';
 import { ClientToolbar } from '../components/clients/ClientToolbar';
 import { ClientTable } from '../components/clients/ClientTable';
@@ -42,6 +42,8 @@ export function ClientsPage() {
   const {
     searchQuery,
     setSearchQuery,
+    trialFilter,
+    setTrialFilter,
     currentPage,
     setCurrentPage,
     pageSize,
@@ -68,12 +70,13 @@ export function ClientsPage() {
     if (user?.gymId) {
       loadClients({
         search: searchQuery,
+        isTrial: trialFilter === 'all' ? undefined : trialFilter === 'trial',
         page: currentPage,
         limit: pageSize,
         gymId: user.gymId,
       });
     }
-  }, [searchQuery, currentPage, pageSize, user?.gymId]);
+  }, [searchQuery, trialFilter, currentPage, pageSize, user?.gymId]);
 
   const handlePageChange = (newPage: number) => {
     setCurrentPage(newPage);
@@ -84,11 +87,16 @@ export function ClientsPage() {
     setCurrentPage(1);
   };
 
+  const handleTrialFilterChange = (filter: TrialFilter) => {
+    setTrialFilter(filter);
+    setCurrentPage(1);
+  };
+
   const handleDeleteClient = async (client: User) => {
     await deleteClient(client.id);
   };
 
-  const hasFilters = searchQuery.length > 0;
+  const hasFilters = searchQuery.length > 0 || trialFilter !== 'all';
 
   return (
     <Container size="xl" py="xl">
@@ -105,6 +113,8 @@ export function ClientsPage() {
         <ClientToolbar
           searchQuery={searchQuery}
           onSearchChange={setSearchQuery}
+          trialFilter={trialFilter}
+          onTrialFilterChange={handleTrialFilterChange}
           onAddClient={openAddModal}
         />
 

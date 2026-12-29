@@ -97,6 +97,11 @@ export function AttendanceRoster({ slot, date, clients, clientMap, clientsLoadin
                 <Group justify="space-between" wrap="nowrap">
                   <Group gap="xs" wrap="nowrap">
                     <Text size="sm">{client.name}</Text>
+                    {clientMap.get(client.id)?.isTrial && (
+                      <Badge size="xs" variant="light" color="red">
+                        Trial
+                      </Badge>
+                    )}
                     {client.walkIn && (
                       <Badge size="xs" variant="light" color="gray">
                         Walk-in

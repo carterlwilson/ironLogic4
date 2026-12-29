@@ -37,6 +37,7 @@ export function CoachTimeslotCard({ slot, actionLoading, onAddClient, onRemoveCl
                 key={client.id}
                 size="lg"
                 variant="light"
+                color={client.isTrial ? 'red' : undefined}
                 rightSection={
                   <ActionIcon
                     size="xs"
@@ -50,6 +51,7 @@ export function CoachTimeslotCard({ slot, actionLoading, onAddClient, onRemoveCl
                 }
               >
                 {client.firstName && client.lastName ? `${client.firstName} ${client.lastName}` : 'Unknown client'}
+                {client.isTrial && ' · Trial'}
               </Badge>
             ))}
           </Group>

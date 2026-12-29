@@ -18,6 +18,7 @@ export interface User {
   gymName?: string;
   programId?: string;
   status?: 'invited' | 'active';
+  isTrial?: boolean;  // Client on a trial; missing means a regular member
   currentBenchmarks?: ClientBenchmark[];
   historicalBenchmarks?: ClientBenchmark[];
   createdAt: Date;

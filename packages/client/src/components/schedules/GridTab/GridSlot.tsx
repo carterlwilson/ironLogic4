@@ -143,7 +143,13 @@ export function GridSlot({ timeslot, coaches, clients, clientsLoading, onAdd, on
       const client = clients.find((c) => c.id === clientId);
       return (
         <Group gap={2} wrap="nowrap" justify="space-between" px={3} style={{ flex: 1, minWidth: 0 }}>
-          <Text size="xs" truncate title={client ? getFullClientName(client) : undefined}>
+          <Text
+            size="xs"
+            truncate
+            fw={client?.isTrial ? 700 : undefined}
+            c={client?.isTrial ? 'red' : undefined}
+            title={client ? `${getFullClientName(client)}${client.isTrial ? ' (trial)' : ''}` : undefined}
+          >
             {client ? getShortClientName(client) : clientsLoading ? '…' : 'Unknown client'}
           </Text>
           {hoveredIndex === index && (

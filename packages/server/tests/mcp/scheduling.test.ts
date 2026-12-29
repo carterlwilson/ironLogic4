@@ -108,6 +108,7 @@ test('read and write calls put arguments in the path, query or body', async () =
       ['getMyBenchmarkProgress', { templateId: oid, limit: 3 }, 'GET', `/api/me/benchmarks/${oid}/progress?limit=3`, undefined],
       ['createClient', { ...person, gymId }, 'POST', '/api/gym/clients', { ...person, gymId }],
       ['updateClient', { id: oid, lastName: 'Lane' }, 'PUT', `/api/gym/clients/${oid}`, { lastName: 'Lane' }],
+      ['updateClient', { id: oid, isTrial: false }, 'PUT', `/api/gym/clients/${oid}`, { isTrial: false }],
       ['createCoach', person, 'POST', '/api/gym/coaches', person],
       ['deleteClient', { id: oid }, 'DELETE', `/api/gym/clients/${oid}`, undefined],
       ['replaceClientBenchmarks', { id: oid, currentBenchmarks: [] }, 'PUT', `/api/gym/clients/${oid}`, { currentBenchmarks: [] }],
