@@ -70,7 +70,7 @@ export const getAllClients = async (
       return;
     }
 
-    const { gymId, search, page, limit } = validation.data;
+    const { gymId, search, isTrial, page, limit } = validation.data;
     const skip = (page - 1) * limit;
 
     const query: any = { userType: UserType.CLIENT };
@@ -85,6 +85,11 @@ export const getAllClients = async (
         { lastName: { $regex: search, $options: 'i' } },
         { email: { $regex: search, $options: 'i' } },
       ];
+    }
+
+    // Clients created before trials existed have no isTrial field and count as members
+    if (isTrial) {
+      query.isTrial = isTrial === 'true' ? true : { $ne: true };
     }
 
     const [clients, total] = await Promise.all([
@@ -201,7 +206,7 @@ export const createClient = async (
       return;
     }
 
-    const { email, firstName, lastName, gymId, password, generatePassword, programId } = validation.data;
+    const { email, firstName, lastName, gymId, password, generatePassword, programId, isTrial } = validation.data;
 
     // Gym scoping: owners and coaches can only create clients for their gym
     if (req.user?.userType === UserType.OWNER || req.user?.userType === UserType.COACH) {
@@ -269,6 +274,7 @@ export const createClient = async (
       userType: UserType.CLIENT, // Never trust client input - always set to CLIENT
       gymId,
       password: finalPassword,
+      isTrial,
       ...(programId && { programId }),
     });
 
@@ -585,7 +591,7 @@ export const sendClientInvite = async (
       return;
     }
 
-    const { email, programId } = validation.data;
+    const { email, programId, isTrial } = validation.data;
     const gymId = req.user?.gymId;
 
     if (!gymId) {
@@ -644,6 +650,7 @@ export const sendClientInvite = async (
       user.inviteTokenExpiry = expiry;
       user.inviteTokenUsed = false;
       if (programId) user.programId = programId;
+      if (isTrial !== undefined) user.isTrial = isTrial;
       await user.save();
       if (programId) await recordProgramAssigned([user.id], programId, gymId);
     } else {
@@ -655,6 +662,7 @@ export const sendClientInvite = async (
         userType: UserType.CLIENT,
         gymId,
         status: 'invited',
+        isTrial: isTrial ?? true,
         password: generateRandomPassword(16),
         inviteToken: hashedToken,
         inviteTokenExpiry: expiry,

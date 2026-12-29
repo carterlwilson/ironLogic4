@@ -1,4 +1,4 @@
-import { Modal, Stack, Group, TextInput, Button, Grid, Paper, Text, ActionIcon, Checkbox, PasswordInput, Alert, CopyButton, Tooltip, Select, Tabs } from '@mantine/core';
+import { Modal, Stack, Group, TextInput, Button, Grid, Paper, Text, ActionIcon, Checkbox, PasswordInput, Alert, CopyButton, Tooltip, Select, Switch, Tabs } from '@mantine/core';
 import { useForm } from '@mantine/form';
 import { IconMail, IconUser, IconRefresh, IconCopy, IconCheck, IconAlertCircle, IconSend } from '@tabler/icons-react';
 import { useState } from 'react';
@@ -25,7 +25,7 @@ export function AddClientModal({ opened, onClose, onSubmit, loading = false, gym
   const { options: programOptions, isLoading: programsLoading } = useProgramOptions(gymId);
 
   const inviteForm = useForm<InviteClientRequest>({
-    initialValues: { email: '', programId: '' },
+    initialValues: { email: '', programId: '', isTrial: true },
     validate: {
       email: (value) => {
         if (!value) return 'Email is required';
@@ -39,7 +39,9 @@ export function AddClientModal({ opened, onClose, onSubmit, loading = false, gym
     setInviteLoading(true);
     setInviteError(null);
     try {
-      await clientApi.sendInvite(values);
+      // New invites already default to a trial, so only send the switch when it's off.
+      // Otherwise re-inviting a pending member would turn them back into a trial.
+      await clientApi.sendInvite({ ...values, isTrial: values.isTrial ? undefined : false });
       setInviteSent(values.email);
     } catch (error: any) {
       setInviteError(error.message || 'Failed to send invite. Please try again.');
@@ -57,6 +59,7 @@ export function AddClientModal({ opened, onClose, onSubmit, loading = false, gym
       password: generatePassword(),
       generatePassword: true,
       programId: '',
+      isTrial: true,
     },
     validate: {
       firstName: (value) => {
@@ -251,6 +254,13 @@ export function AddClientModal({ opened, onClose, onSubmit, loading = false, gym
                 {...form.getInputProps('programId')}
               />
 
+              <Switch
+                label="On trial"
+                description="Turn off for someone who is already a member"
+                color="forestGreen"
+                {...form.getInputProps('isTrial', { type: 'checkbox' })}
+              />
+
               <Stack gap="xs">
                 <Checkbox
                   label="Auto-generate password"
@@ -339,6 +349,13 @@ export function AddClientModal({ opened, onClose, onSubmit, loading = false, gym
                   disabled={programsLoading}
                   clearable
                   {...inviteForm.getInputProps('programId')}
+                />
+
+                <Switch
+                  label="On trial"
+                  description="Turn off for someone who is already a member"
+                  color="forestGreen"
+                  {...inviteForm.getInputProps('isTrial', { type: 'checkbox' })}
                 />
 
                 {inviteError && (

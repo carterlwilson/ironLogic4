@@ -7,6 +7,7 @@ export interface ClientListParams {
   page?: number;
   limit?: number;
   search?: string;
+  isTrial?: boolean;
   gymId?: string;
 }
 
@@ -18,6 +19,7 @@ export interface CreateClientRequest {
   password?: string;
   generatePassword?: boolean;
   programId?: string;
+  isTrial?: boolean;
 }
 
 export interface CreateClientResponse extends ApiResponse {
@@ -29,6 +31,7 @@ export interface CreateClientResponse extends ApiResponse {
 export interface InviteClientRequest {
   email: string;
   programId?: string;
+  isTrial?: boolean;
 }
 
 type BenchmarkInput = Omit<ClientBenchmark, 'id' | 'createdAt' | 'updatedAt'> & {
@@ -42,6 +45,7 @@ export interface UpdateClientRequest {
   currentBenchmarks?: BenchmarkInput[];
   historicalBenchmarks?: BenchmarkInput[];
   programId?: string | null;
+  isTrial?: boolean;
 }
 
 class ClientApiService {
@@ -68,6 +72,7 @@ class ClientApiService {
       password: clientData.password,
       gymId: clientData.gymId,
       programId: clientData.programId,
+      isTrial: clientData.isTrial,
       currentBenchmarks: clientData.currentBenchmarks?.map((b: any) => ({
         ...b,
         recordedAt: new Date(b.recordedAt),

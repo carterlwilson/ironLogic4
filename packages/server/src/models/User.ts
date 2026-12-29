@@ -76,6 +76,11 @@ const userSchema = new Schema<UserDocument>(
       default: 'active',
       required: false,
     },
+    // Unset for non-clients and for clients created before trials existed (regular members)
+    isTrial: {
+      type: Boolean,
+      required: false,
+    },
     resetToken: {
       type: String,
       select: false, // Don't include reset token in queries by default

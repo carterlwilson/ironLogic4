@@ -1,4 +1,4 @@
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useRef } from 'react';
 import { notifications } from '@mantine/notifications';
 
 export interface PaginationData {
@@ -48,12 +48,16 @@ export function useEntityManagement<T, CreateReq, UpdateReq, ListParams>(
     selectedItem: null,
   });
   const [lastParams, setLastParams] = useState<ListParams>(defaultParams);
+  // Responses can arrive out of order, so only the latest request may update the list
+  const latestRequest = useRef(0);
 
   const loadItems = useCallback(async (params: ListParams = defaultParams) => {
+    const request = ++latestRequest.current;
     setState(prev => ({ ...prev, loading: true, error: null }));
     setLastParams(params);
     try {
       const response = await api.list(params);
+      if (request !== latestRequest.current) return;
       setState(prev => ({
         ...prev,
         items: response.data || [],
@@ -61,6 +65,7 @@ export function useEntityManagement<T, CreateReq, UpdateReq, ListParams>(
         loading: false,
       }));
     } catch (error) {
+      if (request !== latestRequest.current) return;
       const errorMessage = error instanceof Error ? error.message : `Failed to load ${entityLabel.toLowerCase()}s`;
       setState(prev => ({ ...prev, loading: false, error: errorMessage }));
       notifications.show({ title: 'Error', message: errorMessage, color: 'red', autoClose: 5000 });

@@ -9,7 +9,7 @@ export interface FlatCoachTimeslot {
   endTime: string;
   capacity: number;
   location: string;
-  assignedClients: { id: string; firstName?: string; lastName?: string }[];
+  assignedClients: { id: string; firstName?: string; lastName?: string; isTrial?: boolean }[];
 }
 
 interface ScheduleWithDays {
@@ -48,6 +48,7 @@ export function flattenAndFilterToCoach(
               id: clientId,
               firstName: client?.firstName,
               lastName: client?.lastName,
+              isTrial: client?.isTrial,
             };
           }),
         });

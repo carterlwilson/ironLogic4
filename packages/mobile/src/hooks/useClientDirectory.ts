@@ -8,6 +8,7 @@ export interface DirectoryClient {
   email: string;
   firstName?: string;
   lastName?: string;
+  isTrial?: boolean;
 }
 
 /**
@@ -44,13 +45,13 @@ export function useClientDirectory() {
           email: user.email,
           firstName: user.firstName,
           lastName: user.lastName,
+          isTrial: user.isTrial,
         }));
 
       setClients(clientList);
     } catch (err) {
       const errorMessage = err instanceof Error ? err.message : 'Failed to load clients';
       setError(errorMessage);
-      setClients([]);
     } finally {
       setLoading(false);
     }
@@ -58,6 +59,18 @@ export function useClientDirectory() {
 
   useEffect(() => {
     refresh();
+  }, [refresh]);
+
+  // A backgrounded PWA resumes without remounting, so re-fetch on return to
+  // pick up new clients and trial changes along with the refreshed schedule.
+  useEffect(() => {
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === 'visible') {
+        refresh();
+      }
+    };
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+    return () => document.removeEventListener('visibilitychange', handleVisibilityChange);
   }, [refresh]);
 
   const clientMap = useMemo(() => new Map(clients.map((c) => [c.id, c])), [clients]);

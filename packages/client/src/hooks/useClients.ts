@@ -8,6 +8,7 @@ export interface Client {
   email: string;
   firstName?: string;
   lastName?: string;
+  isTrial?: boolean;
 }
 
 /**
@@ -64,6 +65,7 @@ export function useClients(gymId: string | undefined) {
             email: user.email,
             firstName: user.firstName,
             lastName: user.lastName,
+            isTrial: user.isTrial,
           });
         }
 
