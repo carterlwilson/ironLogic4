@@ -37,6 +37,9 @@ const DAY_GAP = 6;
 // Monday-first ordering, matching the gym's sign-up sheet
 const dayOrder = (dayOfWeek: number) => (dayOfWeek + 6) % 7;
 
+const isAssigned = (schedule: GridSchedule, timeslotId: string, clientId: string) =>
+  schedule.days.some((day) => day.timeSlots.some((ts) => ts.id === timeslotId && ts.assignedClients.includes(clientId)));
+
 /**
  * Spreadsheet-style overview of the whole week: days across, class times down,
  * with every spot listed so open availability is visible at a glance.
@@ -133,13 +136,18 @@ export function ScheduleGridView({ coaches, clients, clientsLoading }: ScheduleG
   const handleAddTrial = async (target: GridSource | 'both') => {
     if (!pendingTrial) return;
     const { client } = pendingTrial;
-    // Already being on one of the schedules shouldn't stop the other add
+    // Already being on one of the schedules shouldn't stop the other add. Checked against
+    // the latest data because someone else may have added them since the grid loaded.
     const addToActive = async () => {
-      if (!active || !pendingActiveSlot || pendingActiveSlot.assignedClients.includes(client.id)) return;
+      if (!active || !pendingActiveSlot) return;
+      const latest = (await scheduleApi.getActiveSchedule()).data;
+      if (latest && isAssigned(latest, pendingActiveSlot.id, client.id)) return setActive(latest);
       await addClient('active', active.id, pendingActiveSlot.id, client.id);
     };
     const addToTemplate = async () => {
-      if (!template || !pendingTemplateSlot || pendingTemplateSlot.assignedClients.includes(client.id)) return;
+      if (!template || !pendingTemplateSlot) return;
+      const latest = (await scheduleApi.getTemplates()).data?.[0];
+      if (latest && isAssigned(latest, pendingTemplateSlot.id, client.id)) return setTemplate(latest);
       await addClient('template', template.id, pendingTemplateSlot.id, client.id);
     };
 
@@ -292,7 +300,7 @@ export function ScheduleGridView({ coaches, clients, clientsLoading }: ScheduleG
           </Text>
           {(!pendingActiveSlot || !pendingTemplateSlot) && (
             <Text size="sm" c="red">
-              This class isn't on {pendingActiveSlot ? 'the recurring roster' : "this week's schedule"}.
+              This class couldn't be matched on {pendingActiveSlot ? 'the recurring roster' : "this week's schedule"}.
             </Text>
           )}
           <Button

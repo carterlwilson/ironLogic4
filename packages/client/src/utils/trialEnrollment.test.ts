@@ -17,6 +17,21 @@ describe('findMatchingTimeslot', () => {
     expect(findMatchingTimeslot(template, 't2', active)?.id).toBe('a2');
   });
 
+  it('picks the class with the same ID when two share a day, time and location', () => {
+    const twins: IScheduleDay[] = [{ dayOfWeek: 1, timeSlots: [slot('t1', '17:00', 'CS1'), slot('t2', '17:00', 'CS1')] }];
+    expect(findMatchingTimeslot(twins, 't2', twins)?.id).toBe('t2');
+  });
+
+  it('follows a class moved to another location this week', () => {
+    const active: IScheduleDay[] = [{ dayOfWeek: 1, timeSlots: [slot('a1', '17:00', 'CS1'), slot('t1', '17:00', 'CS3')] }];
+    expect(findMatchingTimeslot(template, 't1', active)?.id).toBe('t1');
+  });
+
+  it('returns undefined when the IDs differ and several classes fit', () => {
+    const active: IScheduleDay[] = [{ dayOfWeek: 1, timeSlots: [slot('a1', '17:00', 'CS1'), slot('a2', '17:00', 'CS1')] }];
+    expect(findMatchingTimeslot(template, 't1', active)).toBeUndefined();
+  });
+
   it('returns undefined when the class is missing from the other schedule', () => {
     expect(findMatchingTimeslot(template, 't1', [{ dayOfWeek: 1, timeSlots: [slot('a1', '18:00', 'CS1')] }])).toBeUndefined();
   });

@@ -39,7 +39,9 @@ export function AddClientModal({ opened, onClose, onSubmit, loading = false, gym
     setInviteLoading(true);
     setInviteError(null);
     try {
-      await clientApi.sendInvite(values);
+      // New invites already default to a trial, so only send the switch when it's off.
+      // Otherwise re-inviting a pending member would turn them back into a trial.
+      await clientApi.sendInvite({ ...values, isTrial: values.isTrial ? undefined : false });
       setInviteSent(values.email);
     } catch (error: any) {
       setInviteError(error.message || 'Failed to send invite. Please try again.');

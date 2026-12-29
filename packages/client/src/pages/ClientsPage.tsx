@@ -78,6 +78,13 @@ export function ClientsPage() {
     }
   }, [searchQuery, trialFilter, currentPage, pageSize, user?.gymId]);
 
+  // Converting or deleting the last client on a page can leave that page past the end
+  React.useEffect(() => {
+    if (pagination && currentPage > Math.max(1, pagination.totalPages)) {
+      setCurrentPage(Math.max(1, pagination.totalPages));
+    }
+  }, [pagination]);
+
   const handlePageChange = (newPage: number) => {
     setCurrentPage(newPage);
   };
