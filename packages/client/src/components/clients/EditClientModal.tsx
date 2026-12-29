@@ -1,4 +1,4 @@
-import { Modal, Stack, Group, TextInput, Button, Grid, Select } from '@mantine/core';
+import { Modal, Stack, Group, TextInput, Button, Grid, Select, Switch } from '@mantine/core';
 import { useForm } from '@mantine/form';
 import { IconMail, IconUser } from '@tabler/icons-react';
 import { useEffect, useState } from 'react';
@@ -23,6 +23,7 @@ export function EditClientModal({ opened, onClose, client, onSubmit, loading = f
       firstName: '',
       lastName: '',
       email: '',
+      isTrial: false,
     },
     validate: {
       firstName: (value) => {
@@ -48,6 +49,7 @@ export function EditClientModal({ opened, onClose, client, onSubmit, loading = f
         firstName: client.firstName || '',
         lastName: client.lastName || '',
         email: client.email,
+        isTrial: client.isTrial ?? false,
       });
       setProgramId(client.programId || '');
     }
@@ -129,6 +131,13 @@ export function EditClientModal({ opened, onClose, client, onSubmit, loading = f
             searchable
             clearable
             disabled={programsLoading}
+          />
+
+          <Switch
+            label="On trial"
+            description="Turn off when they sign up as a member"
+            color="forestGreen"
+            {...form.getInputProps('isTrial', { type: 'checkbox' })}
           />
 
           <Group justify="flex-end" gap="md" mt="md">

@@ -36,6 +36,11 @@ export function ClientRow({ client, onEdit, onDelete, programNameMap }: ClientRo
               Invited
             </Badge>
           )}
+          {client.isTrial && (
+            <Badge variant="light" color="red" size="sm">
+              Trial
+            </Badge>
+          )}
         </Group>
       </Table.Td>
       <Table.Td>{client.email}</Table.Td>

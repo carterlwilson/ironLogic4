@@ -60,6 +60,7 @@ export const ClientBenchmarkSchema = z.object({
 export const ClientListParamsSchema = z.object({
   gymId: nullableObjectId,
   search: z.string().optional(),
+  isTrial: z.enum(['true', 'false']).optional(),
   page: z.coerce.number().min(1, 'Page must be at least 1').default(1),
   limit: z.coerce.number().min(1, 'Limit must be at least 1').max(100, 'Limit cannot exceed 100').default(10),
 });
@@ -75,6 +76,7 @@ export const CreateClientSchema = z.object({
   password: z.string().min(8, 'Password must be at least 8 characters').optional(),
   generatePassword: z.boolean().optional().default(true),
   programId: nullableObjectId,
+  isTrial: z.boolean().default(true),
 });
 
 /**
@@ -87,6 +89,7 @@ export const UpdateClientSchema = z.object({
   currentBenchmarks: z.array(ClientBenchmarkSchema).optional(),
   historicalBenchmarks: z.array(ClientBenchmarkSchema).optional(),
   programId: nullableObjectId,
+  isTrial: z.boolean().optional(),
 });
 
 /**
@@ -161,6 +164,7 @@ export const UpdateMyBenchmarkSchema = z.object({
 export const InviteClientSchema = z.object({
   email: z.string().email('Invalid email address').toLowerCase().trim(),
   programId: z.string().optional(),
+  isTrial: z.boolean().optional(),
 });
 
 /**

@@ -70,18 +70,18 @@ export const schedulingOperations = [
   },
   {
     name: 'createClient', method: 'POST', path: '/api/gym/clients',
-    schema: z.object({ ...person, gymId: objectId, programId: objectId.optional() }).strict(),
-    description: `Create a client account. Take gymId from an existing client or coach in the caller's gym. programId comes from listPrograms. No email is sent and no password is returned: tell the user that the new client must use Forgot Password to set one. ${resolve}`,
+    schema: z.object({ ...person, gymId: objectId, programId: objectId.optional(), isTrial: z.boolean().optional() }).strict(),
+    description: `Create a client account. New clients start on a trial; send isTrial false for someone who is already a member. Take gymId from an existing client or coach in the caller's gym. programId comes from listPrograms. No email is sent and no password is returned: tell the user that the new client must use Forgot Password to set one. ${resolve}`,
   },
   {
     name: 'updateClient', method: 'PUT', path: '/api/gym/clients/{id}',
-    schema: z.object({ id: objectId, email: person.email.optional(), firstName: person.firstName.optional(), lastName: person.lastName.optional(), programId: objectId.optional() }).strict(),
-    description: `Update a client's name, login email, or assigned program. Assigning a program that has not started also starts it. Send only the fields that change. Cannot change gym or password; use removeClientProgram to remove a program. ${resolve}`,
+    schema: z.object({ id: objectId, email: person.email.optional(), firstName: person.firstName.optional(), lastName: person.lastName.optional(), programId: objectId.optional(), isTrial: z.boolean().optional() }).strict(),
+    description: `Update a client's name, login email, assigned program, or trial status. Send isTrial false when a trial client signs up as a member. Assigning a program that has not started also starts it. Send only the fields that change. Cannot change gym or password; use removeClientProgram to remove a program. ${resolve}`,
   },
   {
     name: 'inviteClient', method: 'POST', path: '/api/gym/clients/invite',
-    schema: z.object({ email: person.email, programId: objectId.optional() }).strict(),
-    description: `Email a new client an invitation to create their own account in the caller's gym. Sends a real email immediately. Inviting a pending address again sends a new link. ${resolve}`,
+    schema: z.object({ email: person.email, programId: objectId.optional(), isTrial: z.boolean().optional() }).strict(),
+    description: `Email a new client an invitation to create their own account in the caller's gym. Sends a real email immediately. Inviting a pending address again sends a new link. New clients start on a trial; send isTrial false for someone who is already a member. ${resolve}`,
   },
   {
     name: 'replaceClientBenchmarks', method: 'PUT', path: '/api/gym/clients/{id}',
