@@ -156,8 +156,13 @@ const enrollment = (['templates', 'active'] as const).flatMap(kind => [
 const scheduleEdits = [
   ['PUT', `/schedules/templates/${item}`, { name: 'New name' }],
   ['PUT', `/schedules/active/${item}/timeslots/${slotId}`, { coachIds: [otherCoach.id], location: 'Room B' }],
+  ['PUT', `/schedules/templates/${item}/timeslots/${slotId}`, { startTime: '09:00', endTime: '10:00', capacity: 8, coachIds: [otherCoach.id], location: 'Room A' }],
+  ['DELETE', `/schedules/templates/${item}/timeslots/${slotId}`],
 ] as const;
-const scheduleCreates = [['POST', '/schedules/templates', { name: 'Week' }], ['POST', '/schedules/active', {}]] as const;
+const scheduleCreates = [
+  ['POST', '/schedules/templates', { name: 'Week' }], ['POST', '/schedules/active', {}],
+  ['POST', `/schedules/templates/${item}/timeslots`, { dayOfWeek: 1, startTime: '11:00', endTime: '12:00', capacity: 8, coachIds: [otherCoach.id], location: 'Room A' }],
+] as const;
 const scheduleResets = [
   ['DELETE', `/schedules/templates/${item}`], ['POST', `/schedules/active/${item}/reset`], ['DELETE', `/schedules/active/${item}`],
 ] as const;
@@ -224,7 +229,7 @@ test('regular coaches cannot create, edit, reset or delete schedules', () => usi
 test('gym admin coaches can edit schedules and enroll clients in any class of their gym', () => using(async (call, writes) => {
   await expectAll(call, [adminCoach], [...scheduleReads, ...scheduleEdits, ...enrollment], [200]);
   assert.ok(writes() >= scheduleEdits.length + enrollment.length);
-  await expectAll(call, [adminCoach], [scheduleCreates[0]], [201]);
+  await expectAll(call, [adminCoach], [scheduleCreates[0], scheduleCreates[2]], [201]);
   // The mocked gym has no template to copy, so callers who pass the role check get 404
   await expectAll(call, [adminCoach], [scheduleCreates[1]], [404]);
 }));
@@ -232,7 +237,7 @@ test('gym admin coaches can edit schedules and enroll clients in any class of th
 test('gym admin coaches cannot reset or delete schedules, manage coaches, or reach another gym', () => using(async (call, writes) => {
   await expectAll(call, [adminCoach], [...scheduleResets, ...coachWrites, ...groupWrites], [403]);
   await expectAll(call, [adminCoach], [['PUT', `/coaches/${adminCoach.id}`, { isGymAdmin: true }]], [403]);
-  await expectAll(call, [foreignAdminCoach], [...scheduleReads, ...scheduleWrites, ...enrollment], [403]);
+  await expectAll(call, [foreignAdminCoach], [...scheduleReads, ...scheduleWrites, scheduleCreates[2], ...enrollment], [403]);
   assert.equal(writes(), 0);
 }));
 

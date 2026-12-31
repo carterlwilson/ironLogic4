@@ -7,6 +7,9 @@ import type {
   ApiResponse,
 } from '@ironlogic4/shared';
 
+/** The template changed on the server after the copy being saved was loaded */
+export class ScheduleConflictError extends Error {}
+
 /**
  * API service for schedule management
  * Handles both schedule templates and active schedules
@@ -118,6 +121,9 @@ class ScheduleApiService {
 
     if (!response.ok) {
       const error = await response.json().catch(() => ({ message: 'Network error' }));
+      if (response.status === 409) {
+        throw new ScheduleConflictError(error.error);
+      }
       throw new Error(error.message || 'Failed to update schedule template');
     }
 

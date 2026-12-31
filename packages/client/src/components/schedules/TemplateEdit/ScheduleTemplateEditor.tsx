@@ -13,12 +13,12 @@ import {
 import { useDebouncedCallback } from '@mantine/hooks';
 import { IconCheck, IconAlertCircle, IconAlertTriangle, IconTrash } from '@tabler/icons-react';
 import type { IScheduleTemplate, UpdateScheduleTemplateRequest } from '@ironlogic4/shared';
-import { scheduleApi } from '../../../services/scheduleApi';
+import { scheduleApi, ScheduleConflictError } from '../../../services/scheduleApi';
 import type { Coach } from '../../../hooks/useCoaches';
 import type { Client } from '../../../hooks/useClients';
 import { DayConfigCard, type DayConfigData } from './DayConfigCard';
 
-type SaveStatus = 'saved' | 'pending' | 'saving' | 'blocked' | 'error';
+type SaveStatus = 'saved' | 'pending' | 'saving' | 'blocked' | 'error' | 'conflict';
 
 interface FormSnapshot {
   name: string;
@@ -34,13 +34,15 @@ interface ScheduleTemplateEditorProps {
   clientsLoading: boolean;
   canDelete: boolean;
   onDeleteRequest: () => void;
+  onReload: () => void;
 }
 
 function renderSaveStatus(
   status: SaveStatus,
   error: string | null,
   blockedReason: string,
-  onRetry: () => void
+  onRetry: () => void,
+  onReload: () => void
 ) {
   switch (status) {
     case 'pending':
@@ -74,6 +76,16 @@ function renderSaveStatus(
           </Button>
         </Group>
       );
+    case 'conflict':
+      return (
+        <Group gap={6}>
+          <IconAlertCircle size={16} color="var(--mantine-color-red-6)" />
+          <Text size="sm" c="red">Someone else changed this schedule. Your last change wasn't saved.</Text>
+          <Button variant="subtle" size="xs" onClick={onReload}>
+            Reload
+          </Button>
+        </Group>
+      );
     case 'saved':
     default:
       return (
@@ -96,6 +108,7 @@ export function ScheduleTemplateEditor({
   clientsLoading,
   canDelete,
   onDeleteRequest,
+  onReload,
 }: ScheduleTemplateEditorProps) {
   // Form state
   const [name, setName] = useState('');
@@ -113,6 +126,8 @@ export function ScheduleTemplateEditor({
   const lastSavedRef = useRef<FormSnapshot | null>(null);
   const inFlightRef = useRef(false);
   const pendingRef = useRef(false);
+  const updatedAtRef = useRef(new Date(template.updatedAt).toISOString());
+  const conflictRef = useRef(false);
 
   // Initialize local state whenever a different template is loaded
   useEffect(() => {
@@ -146,6 +161,9 @@ export function ScheduleTemplateEditor({
   }, { delay: 800, flushOnUnmount: true });
 
   const performAutosave = async () => {
+    // This copy is out of date, so nothing can be saved until it's reloaded
+    if (conflictRef.current) return;
+
     if (!name.trim() || days.length === 0) {
       setSaveStatus('blocked');
       return;
@@ -178,14 +196,21 @@ export function ScheduleTemplateEditor({
             assignedClients: ts.assignedClients || [],
           })),
         })),
+        expectedUpdatedAt: updatedAtRef.current,
       };
 
-      await scheduleApi.updateTemplate(template.id, updateData);
+      const response = await scheduleApi.updateTemplate(template.id, updateData);
+      updatedAtRef.current = new Date(response.data!.updatedAt).toISOString();
 
       lastSavedRef.current = snapshot;
       setSaveError(null);
       setSaveStatus('saved');
     } catch (error) {
+      if (error instanceof ScheduleConflictError) {
+        conflictRef.current = true;
+        setSaveStatus('conflict');
+        return;
+      }
       setSaveError(error instanceof Error ? error.message : 'Failed to save changes');
       setSaveStatus('error');
     } finally {
@@ -200,6 +225,7 @@ export function ScheduleTemplateEditor({
   // Trigger a debounced autosave whenever the form state changes
   useEffect(() => {
     if (initializing || !lastSavedRef.current) return; // not initialized yet
+    if (conflictRef.current) return;
 
     const current: FormSnapshot = { name, description, days };
     if (JSON.stringify(current) === JSON.stringify(lastSavedRef.current)) return;
@@ -229,7 +255,7 @@ export function ScheduleTemplateEditor({
   return (
     <Stack gap="xl">
       <Group justify="flex-end">
-        {renderSaveStatus(saveStatus, saveError, blockedReason, () => void performAutosave())}
+        {renderSaveStatus(saveStatus, saveError, blockedReason, () => void performAutosave(), onReload)}
         {canDelete && (
           <Button
             variant="light"

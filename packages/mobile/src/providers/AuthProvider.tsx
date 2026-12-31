@@ -21,6 +21,7 @@ interface User {
   lastName?: string;
   gymId?: string;
   gymName?: string;
+  isGymAdmin?: boolean;
 }
 
 interface AuthState {

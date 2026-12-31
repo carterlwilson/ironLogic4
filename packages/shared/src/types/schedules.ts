@@ -93,6 +93,19 @@ export interface UpdateScheduleTemplateRequest {
   name?: string;
   description?: string;
   days?: IScheduleDay[];
+  expectedUpdatedAt?: string;  // Refuse the save if the template has changed since this time
+}
+
+export interface UpdateTemplateTimeslotRequest {
+  startTime: string;
+  endTime: string;
+  capacity: number;
+  coachIds: string[];  // At least one required
+  location: string;
+}
+
+export interface AddTemplateTimeslotRequest extends UpdateTemplateTimeslotRequest {
+  dayOfWeek: DayOfWeek;
 }
 
 export interface CreateActiveScheduleRequest {

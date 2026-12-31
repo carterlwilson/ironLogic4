@@ -12,6 +12,9 @@ import {
   createScheduleTemplate,
   updateScheduleTemplate,
   deleteScheduleTemplate,
+  addTemplateTimeslot,
+  updateTemplateTimeslot,
+  deleteTemplateTimeslot,
   addTemplateTimeslotClient,
   removeTemplateTimeslotClient,
 } from '../../controllers/scheduleTemplates.js';
@@ -80,6 +83,33 @@ router.delete(
   verifyToken,
   requireAdminOrOwner,
   deleteScheduleTemplate
+);
+
+// POST /api/gym/schedules/templates/:id/timeslots - Add a timeslot to a template
+// Admin/Owner/Gym admin coach only
+router.post(
+  '/templates/:id/timeslots',
+  verifyToken,
+  requireScheduleManager,
+  addTemplateTimeslot
+);
+
+// PUT /api/gym/schedules/templates/:id/timeslots/:timeslotId - Update a timeslot's time, capacity, coaches and location
+// Admin/Owner/Gym admin coach only
+router.put(
+  '/templates/:id/timeslots/:timeslotId',
+  verifyToken,
+  requireScheduleManager,
+  updateTemplateTimeslot
+);
+
+// DELETE /api/gym/schedules/templates/:id/timeslots/:timeslotId - Delete a timeslot from a template
+// Admin/Owner/Gym admin coach only
+router.delete(
+  '/templates/:id/timeslots/:timeslotId',
+  verifyToken,
+  requireScheduleManager,
+  deleteTemplateTimeslot
 );
 
 // POST /api/gym/schedules/templates/:id/timeslots/:timeslotId/clients - Add a client to a template timeslot

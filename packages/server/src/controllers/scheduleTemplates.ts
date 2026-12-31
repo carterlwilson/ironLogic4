@@ -1,7 +1,7 @@
 import { Response } from 'express';
 import mongoose from 'mongoose';
 import { AuthenticatedRequest, isRegularCoach } from '../middleware/auth.js';
-import { ScheduleTemplate } from '../models/ScheduleTemplate.js';
+import { ScheduleTemplate, ScheduleTemplateDocument } from '../models/ScheduleTemplate.js';
 import { ActiveSchedule } from '../models/ActiveSchedule.js';
 import { User } from '../models/User.js';
 import {
@@ -9,6 +9,8 @@ import {
   CreateScheduleTemplateSchema,
   UpdateScheduleTemplateSchema,
   AddTimeslotClientSchema,
+  AddTemplateTimeslotSchema,
+  UpdateTemplateTimeslotSchema,
   UserType,
 } from '@ironlogic4/shared';
 import { IdParamSchema } from '@ironlogic4/shared/schemas/api';
@@ -386,7 +388,7 @@ export const updateScheduleTemplate = async (
     }
 
     const { id } = paramsValidation.data;
-    const updateData = bodyValidation.data;
+    const { expectedUpdatedAt, ...updateData } = bodyValidation.data;
 
     const template = await ScheduleTemplate.findById(id);
 
@@ -423,13 +425,21 @@ export const updateScheduleTemplate = async (
       await dropNonClientAssignments(updateData.days, template.gymId);
     }
 
-    const updatedTemplate = await ScheduleTemplate.findByIdAndUpdate(
-      id,
+    const updatedTemplate = await ScheduleTemplate.findOneAndUpdate(
+      { _id: id, ...(expectedUpdatedAt && { updatedAt: new Date(expectedUpdatedAt) }) },
       updateData,
       { new: true, runValidators: true }
     )
       .populate('gymId', 'name')
       .populate('createdBy', 'firstName lastName');
+
+    if (!updatedTemplate && expectedUpdatedAt) {
+      res.status(409).json({
+        success: false,
+        error: 'This schedule was changed by someone else. Reload it before saving.',
+      });
+      return;
+    }
 
     if (updateData.days) {
       await syncCoachChangesToActiveSchedule(id, template.days, updateData.days);
@@ -731,6 +741,260 @@ export const removeTemplateTimeslotClient = async (
     res.status(500).json({
       success: false,
       error: 'Failed to remove client from timeslot',
+    });
+  }
+};
+
+/**
+ * Load a template the caller may edit, or null with a response already sent on failure
+ */
+async function findEditableTemplate(
+  id: string,
+  req: AuthenticatedRequest,
+  res: Response
+): Promise<ScheduleTemplateDocument | null> {
+  const template = await ScheduleTemplate.findById(id);
+
+  if (!template) {
+    res.status(404).json({
+      success: false,
+      error: 'Schedule template not found',
+    });
+    return null;
+  }
+
+  if (req.user?.userType !== UserType.ADMIN && template.gymId !== req.user?.gymId) {
+    res.status(403).json({
+      success: false,
+      error: 'Access denied. You can only update your own gym\'s templates.',
+    });
+    return null;
+  }
+
+  return template;
+}
+
+/**
+ * Add a single timeslot to the schedule template
+ */
+export const addTemplateTimeslot = async (
+  req: AuthenticatedRequest,
+  res: Response
+): Promise<void> => {
+  try {
+    const paramsValidation = IdParamSchema.safeParse(req.params);
+    const bodyValidation = AddTemplateTimeslotSchema.safeParse(req.body);
+
+    if (!paramsValidation.success || !bodyValidation.success) {
+      res.status(400).json({
+        success: false,
+        error: 'Invalid request data',
+        details: [...(paramsValidation.error?.errors || []), ...(bodyValidation.error?.errors || [])],
+      });
+      return;
+    }
+
+    const { id } = paramsValidation.data;
+    const { dayOfWeek, ...details } = bodyValidation.data;
+
+    const template = await findEditableTemplate(id, req, res);
+    if (!template) return;
+
+    const coachValidation = await validateCoachIds(details.coachIds, template.gymId);
+    if (!coachValidation.valid) {
+      res.status(400).json({
+        success: false,
+        error: coachValidation.error,
+      });
+      return;
+    }
+
+    // Templates can leave out days without classes, so add the day if it's missing
+    const updatedTemplate =
+      (await ScheduleTemplate.findOneAndUpdate(
+        { _id: id, 'days.dayOfWeek': dayOfWeek },
+        { $push: { 'days.$.timeSlots': details } },
+        { new: true, runValidators: true }
+      )) ??
+      (await ScheduleTemplate.findOneAndUpdate(
+        { _id: id, 'days.dayOfWeek': { $ne: dayOfWeek } },
+        { $push: { days: { dayOfWeek, timeSlots: [details] } } },
+        { new: true, runValidators: true }
+      ));
+
+    if (!updatedTemplate) {
+      res.status(404).json({
+        success: false,
+        error: 'Schedule template not found',
+      });
+      return;
+    }
+
+    const response: ApiResponse<any> = {
+      success: true,
+      data: updatedTemplate.toJSON(),
+      message: 'Timeslot added successfully',
+    };
+
+    res.status(201).json(response);
+  } catch (error) {
+    console.error('Error adding timeslot:', error);
+    res.status(500).json({
+      success: false,
+      error: 'Failed to add timeslot',
+    });
+  }
+};
+
+/**
+ * Update a single timeslot on the schedule template, leaving its clients and
+ * every other timeslot untouched
+ */
+export const updateTemplateTimeslot = async (
+  req: AuthenticatedRequest,
+  res: Response
+): Promise<void> => {
+  try {
+    const paramsValidation = TimeslotParamSchema.safeParse(req.params);
+    const bodyValidation = UpdateTemplateTimeslotSchema.safeParse(req.body);
+
+    if (!paramsValidation.success || !bodyValidation.success) {
+      res.status(400).json({
+        success: false,
+        error: 'Invalid request data',
+        details: [...(paramsValidation.error?.errors || []), ...(bodyValidation.error?.errors || [])],
+      });
+      return;
+    }
+
+    const { id, timeslotId } = paramsValidation.data;
+    const details = bodyValidation.data;
+
+    const template = await findEditableTemplate(id, req, res);
+    if (!template) return;
+
+    const day = template.days.find(d => d.timeSlots.some(s => s.id === timeslotId));
+    const previous = day?.timeSlots.find(s => s.id === timeslotId);
+    if (!day || !previous) {
+      res.status(404).json({
+        success: false,
+        error: 'Timeslot not found',
+      });
+      return;
+    }
+
+    const coachValidation = await validateCoachIds(details.coachIds, template.gymId);
+    if (!coachValidation.valid) {
+      res.status(400).json({
+        success: false,
+        error: coachValidation.error,
+      });
+      return;
+    }
+
+    // Matching on the client past the new capacity keeps this safe against a client being added meanwhile
+    const updatedTemplate = await ScheduleTemplate.findOneAndUpdate(
+      {
+        _id: id,
+        'days.timeSlots': {
+          $elemMatch: { _id: timeslotId, [`assignedClients.${details.capacity}`]: { $exists: false } },
+        },
+      },
+      {
+        $set: {
+          'days.$[].timeSlots.$[slot].startTime': details.startTime,
+          'days.$[].timeSlots.$[slot].endTime': details.endTime,
+          'days.$[].timeSlots.$[slot].capacity': details.capacity,
+          'days.$[].timeSlots.$[slot].coachIds': details.coachIds,
+          'days.$[].timeSlots.$[slot].location': details.location,
+        },
+      },
+      {
+        arrayFilters: [{ 'slot._id': timeslotId }],
+        new: true,
+        runValidators: true,
+      }
+    );
+
+    if (!updatedTemplate) {
+      res.status(400).json({
+        success: false,
+        error: 'Capacity is lower than the number of clients in this class',
+      });
+      return;
+    }
+
+    await syncCoachChangesToActiveSchedule(
+      id,
+      [{ dayOfWeek: day.dayOfWeek, timeSlots: [previous] }],
+      [{ dayOfWeek: day.dayOfWeek, timeSlots: [details] }]
+    );
+
+    const response: ApiResponse<any> = {
+      success: true,
+      data: updatedTemplate.toJSON(),
+      message: 'Timeslot updated successfully',
+    };
+
+    res.json(response);
+  } catch (error) {
+    console.error('Error updating timeslot:', error);
+    res.status(500).json({
+      success: false,
+      error: 'Failed to update timeslot',
+    });
+  }
+};
+
+/**
+ * Delete a single timeslot from the schedule template
+ */
+export const deleteTemplateTimeslot = async (
+  req: AuthenticatedRequest,
+  res: Response
+): Promise<void> => {
+  try {
+    const validation = TimeslotParamSchema.safeParse(req.params);
+
+    if (!validation.success) {
+      res.status(400).json({
+        success: false,
+        error: 'Invalid request data',
+      });
+      return;
+    }
+
+    const { id, timeslotId } = validation.data;
+
+    const template = await findEditableTemplate(id, req, res);
+    if (!template) return;
+
+    const updatedTemplate = await ScheduleTemplate.findOneAndUpdate(
+      { _id: id, 'days.timeSlots._id': timeslotId },
+      { $pull: { 'days.$[].timeSlots': { _id: timeslotId } } },
+      { new: true }
+    );
+
+    if (!updatedTemplate) {
+      res.status(404).json({
+        success: false,
+        error: 'Timeslot not found',
+      });
+      return;
+    }
+
+    const response: ApiResponse<any> = {
+      success: true,
+      data: updatedTemplate.toJSON(),
+      message: 'Timeslot deleted successfully',
+    };
+
+    res.json(response);
+  } catch (error) {
+    console.error('Error deleting timeslot:', error);
+    res.status(500).json({
+      success: false,
+      error: 'Failed to delete timeslot',
     });
   }
 };

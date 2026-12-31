@@ -159,6 +159,7 @@ export function SchedulesPage() {
                 clientsLoading={clientsLoading}
                 canDelete={isAdminOrOwner}
                 onDeleteRequest={openDeleteModal}
+                onReload={loadTemplate}
               />
             ) : (
               <EmptyState
