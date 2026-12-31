@@ -8,13 +8,15 @@ interface CoachSlotListProps {
   actionLoading: Record<string, boolean>;
   onAddClient: (slot: FlatCoachTimeslot) => void;
   onRemoveClient: (slot: FlatCoachTimeslot, clientId: string) => void;
+  coachNames?: Map<string, string>;
+  onEditSlot?: (slot: FlatCoachTimeslot) => void;
   emptyMessage: string;
 }
 
 // Sunday(0) ... Saturday(6)
 const DAY_ORDER = [0, 1, 2, 3, 4, 5, 6];
 
-export function CoachSlotList({ slots, actionLoading, onAddClient, onRemoveClient, emptyMessage }: CoachSlotListProps) {
+export function CoachSlotList({ slots, actionLoading, onAddClient, onRemoveClient, coachNames, onEditSlot, emptyMessage }: CoachSlotListProps) {
   const grouped = groupSlotsByDay(slots);
 
   if (grouped.size === 0) {
@@ -40,6 +42,8 @@ export function CoachSlotList({ slots, actionLoading, onAddClient, onRemoveClien
             actionLoading={actionLoading}
             onAddClient={onAddClient}
             onRemoveClient={onRemoveClient}
+            coachNames={coachNames}
+            onEditSlot={onEditSlot}
           />
         );
       })}

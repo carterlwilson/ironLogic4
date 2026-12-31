@@ -1,5 +1,5 @@
 import { Paper, Group, Stack, Text, Badge, Button, ActionIcon } from '@mantine/core';
-import { IconX, IconPlus } from '@tabler/icons-react';
+import { IconX, IconPlus, IconPencil } from '@tabler/icons-react';
 import { FlatCoachTimeslot } from '../../utils/coachScheduleUtils';
 import { formatTimeRange, formatCapacity, getCapacityColor } from '../../utils/scheduleUtils';
 
@@ -8,9 +8,11 @@ interface CoachTimeslotCardProps {
   actionLoading: boolean;
   onAddClient: () => void;
   onRemoveClient: (clientId: string) => void;
+  coachNames?: Map<string, string>;
+  onEdit?: () => void;
 }
 
-export function CoachTimeslotCard({ slot, actionLoading, onAddClient, onRemoveClient }: CoachTimeslotCardProps) {
+export function CoachTimeslotCard({ slot, actionLoading, onAddClient, onRemoveClient, coachNames, onEdit }: CoachTimeslotCardProps) {
   const atCapacity = slot.assignedClients.length >= slot.capacity;
 
   return (
@@ -24,10 +26,22 @@ export function CoachTimeslotCard({ slot, actionLoading, onAddClient, onRemoveCl
             <Text size="xs" c="dimmed">
               {slot.location}
             </Text>
+            {coachNames && (
+              <Text size="xs" c="dimmed">
+                {slot.coachIds.map((id) => coachNames.get(id) ?? 'Unknown coach').join(', ')}
+              </Text>
+            )}
           </Stack>
-          <Badge size="sm" color={getCapacityColor(slot.capacity - slot.assignedClients.length, slot.capacity)} variant="light">
-            {formatCapacity(slot.capacity - slot.assignedClients.length, slot.capacity)}
-          </Badge>
+          <Group gap="xs" wrap="nowrap" style={{ flexShrink: 0 }}>
+            <Badge size="sm" color={getCapacityColor(slot.capacity - slot.assignedClients.length, slot.capacity)} variant="light">
+              {formatCapacity(slot.capacity - slot.assignedClients.length, slot.capacity)}
+            </Badge>
+            {onEdit && (
+              <ActionIcon variant="subtle" size="lg" onClick={onEdit} aria-label="Edit class">
+                <IconPencil size={18} />
+              </ActionIcon>
+            )}
+          </Group>
         </Group>
 
         {slot.assignedClients.length > 0 && (

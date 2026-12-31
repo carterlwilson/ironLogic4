@@ -95,6 +95,41 @@ export function Navigation() {
     );
   }
 
+  // Gym admin coaches only see Schedules
+  if (user?.role === 'coach' && user.isGymAdmin) {
+    return (
+      <Box style={{ height: '100%', display: 'flex', flexDirection: 'column' }}>
+        <Box style={{ flex: 1 }}>
+          <Stack gap="xs" p="md">
+            <NavLink
+              href="/schedules"
+              label="Schedules"
+              leftSection={<IconCalendar size={16} />}
+              active={location.pathname.startsWith('/schedules')}
+              onClick={(event) => {
+                event.preventDefault();
+                handleSchedulesClick();
+              }}
+              style={{ borderRadius: '8px' }}
+            />
+          </Stack>
+        </Box>
+
+        <Box p="md">
+          <Button
+            variant="outline"
+            color="red"
+            fullWidth
+            leftSection={<IconLogout size={16} />}
+            onClick={handleLogout}
+          >
+            Logout
+          </Button>
+        </Box>
+      </Box>
+    );
+  }
+
   if (!hasFullNavAccess) {
     return (
       <Box style={{ height: '100%', display: 'flex', flexDirection: 'column' }}>

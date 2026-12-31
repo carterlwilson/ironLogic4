@@ -21,6 +21,7 @@ export const CreateCoachSchema = z.object({
   lastName: z.string().min(1, 'Last name is required').max(50, 'Last name must be less than 50 characters').trim(),
   gymId: objectId.optional(), // Optional for owners (they use their own gym), required for admins
   password: z.string().min(8, 'Password must be at least 8 characters').optional(),
+  isGymAdmin: z.boolean().optional(),
 });
 
 /**
@@ -30,10 +31,11 @@ export const UpdateCoachSchema = z.object({
   email: z.string().email('Invalid email address').toLowerCase().trim().optional(),
   firstName: z.string().min(1, 'First name is required').max(50, 'First name must be less than 50 characters').trim().optional(),
   lastName: z.string().min(1, 'Last name is required').max(50, 'Last name must be less than 50 characters').trim().optional(),
+  isGymAdmin: z.boolean().optional(),
 }).refine(
   (data) => {
     // At least one field must be provided
-    return data.email || data.firstName || data.lastName;
+    return data.email || data.firstName || data.lastName || data.isGymAdmin !== undefined;
   },
   { message: 'At least one field must be updated' }
 );

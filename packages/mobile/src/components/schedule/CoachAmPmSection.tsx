@@ -8,9 +8,11 @@ interface CoachAmPmSectionProps {
   actionLoading: Record<string, boolean>;
   onAddClient: (slot: FlatCoachTimeslot) => void;
   onRemoveClient: (slot: FlatCoachTimeslot, clientId: string) => void;
+  coachNames?: Map<string, string>;
+  onEditSlot?: (slot: FlatCoachTimeslot) => void;
 }
 
-export function CoachAmPmSection({ label, slots, actionLoading, onAddClient, onRemoveClient }: CoachAmPmSectionProps) {
+export function CoachAmPmSection({ label, slots, actionLoading, onAddClient, onRemoveClient, coachNames, onEditSlot }: CoachAmPmSectionProps) {
   return (
     <Stack gap="xs">
       <Text size="xs" c="dimmed" fw={600} tt="uppercase">
@@ -24,6 +26,8 @@ export function CoachAmPmSection({ label, slots, actionLoading, onAddClient, onR
             actionLoading={actionLoading[slot.timeslotId] ?? false}
             onAddClient={() => onAddClient(slot)}
             onRemoveClient={(clientId) => onRemoveClient(slot, clientId)}
+            coachNames={coachNames}
+            onEdit={onEditSlot && (() => onEditSlot(slot))}
           />
         ))}
       </Stack>

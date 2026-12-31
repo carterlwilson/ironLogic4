@@ -116,32 +116,32 @@ export const schedulingOperations = [
   {
     name: 'createScheduleTemplate', method: 'POST', path: '/api/gym/schedules/templates',
     schema: z.object({ ...CreateScheduleTemplateSchema.shape, days: scheduleDays.optional(), gymId: objectId.optional() }).strict(),
-    description: `Create the gym's recurring schedule template. A gym can have only one. ${adminCreate} ${slots} ${resolve}`,
+    description: `Create the gym's recurring schedule template. Owners, admins and gym admin coaches only. A gym can have only one. ${adminCreate} ${slots} ${resolve}`,
   },
   {
     name: 'updateScheduleTemplate', method: 'PUT', path: '/api/gym/schedules/templates/{id}',
     schema: z.object({ id: objectId, ...UpdateScheduleTemplateSchema.shape, days: scheduleDays.min(1).optional() }).strict(),
-    description: `Update the recurring schedule: name, description, or its classes. days replaces the entire schedule, so any day, timeslot, or assigned client left out is removed: call listScheduleTemplates first and send back everything that should remain. Timeslot IDs change after a save. Changes reach the current week on the next reset, except coach changes, which apply immediately. To only enroll or remove a client, use the timeslot client tools instead. ${slots} ${resolve}`,
+    description: `Update the recurring schedule: name, description, or its classes. Owners, admins and gym admin coaches only. days replaces the entire schedule, so any day, timeslot, or assigned client left out is removed: call listScheduleTemplates first and send back everything that should remain. Timeslot IDs change after a save. Changes reach the current week on the next reset, except coach changes, which apply immediately. To only enroll or remove a client, use the timeslot client tools instead. ${slots} ${resolve}`,
   },
   {
     name: 'deleteScheduleTemplate', method: 'DELETE', path: '/api/gym/schedules/templates/{id}',
     schema: z.object({ id: objectId }).strict(),
-    description: `Permanently delete the recurring schedule template. Fails while an active schedule uses it. ${permanent}`,
+    description: `Permanently delete the recurring schedule template. Owners and admins only. Fails while an active schedule uses it. ${permanent}`,
   },
   {
     name: 'createActiveSchedule', method: 'POST', path: '/api/gym/schedules/active',
     schema: z.object({ gymId: objectId.optional() }).strict(),
-    description: `Create the current-week schedule from the gym's template. Fails if one already exists. ${adminCreate}`,
+    description: `Create the current-week schedule from the gym's template. Owners, admins and gym admin coaches only. Fails if one already exists. ${adminCreate}`,
   },
   {
     name: 'updateActiveTimeslot', method: 'PUT', path: '/api/gym/schedules/active/{id}/timeslots/{timeslotId}',
     schema: z.object({ id: objectId, timeslotId: objectId, ...UpdateTimeslotAssignmentSchema.shape }).strict(),
-    description: `Change the coaches and location of one current-week class, for example to set a substitute. Both are required and replace the current values. ${resolve}`,
+    description: `Change the coaches and location of one current-week class, for example to set a substitute. Owners, admins and gym admin coaches only. Both are required and replace the current values. ${resolve}`,
   },
   {
     name: 'resetActiveSchedule', method: 'POST', path: '/api/gym/schedules/active/{id}/reset',
     schema: z.object({ id: objectId }).strict(),
-    description: `Reset the current week to match the template, discarding every current-week sign-up, removal, and substitute. ${permanent}`,
+    description: `Reset the current week to match the template, discarding every current-week sign-up, removal, and substitute. Owners and admins only. ${permanent}`,
   },
   {
     name: 'deleteActiveSchedule', method: 'DELETE', path: '/api/gym/schedules/active/{id}',

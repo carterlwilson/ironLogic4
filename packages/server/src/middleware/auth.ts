@@ -115,6 +115,27 @@ export const requireAdminOrCoach = requireRole([
 ]);
 
 /**
+ * True for coaches without the gym admin flag, who are limited to the classes they coach
+ */
+export const isRegularCoach = (user?: UserDocument): boolean =>
+  user?.userType === UserType.COACH && !user.isGymAdmin;
+
+/**
+ * Middleware for creating and editing schedules - allows admins, owners and gym admin coaches
+ */
+export const requireScheduleManager = (req: AuthenticatedRequest, res: Response, next: NextFunction): void => {
+  if (isRegularCoach(req.user)) {
+    res.status(403).json({
+      success: false,
+      error: 'Insufficient permissions',
+    });
+    return;
+  }
+
+  requireAdminOrCoach(req, res, next);
+};
+
+/**
  * Authorization middleware that checks if user can create/manage other users
  * Admin/Owner: can create admin/coach users
  * Coach: can create/edit/delete client users only

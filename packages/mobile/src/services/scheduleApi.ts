@@ -1,4 +1,11 @@
-import { IActiveSchedule, IScheduleTemplate, ITimeslotWithAvailability } from '@ironlogic4/shared';
+import {
+  AddTemplateTimeslotRequest,
+  IActiveSchedule,
+  IScheduleTemplate,
+  ITimeslotWithAvailability,
+  UpdateTemplateTimeslotRequest,
+  UpdateTimeslotAssignmentRequest,
+} from '@ironlogic4/shared';
 import { apiRequest } from './api';
 
 interface GetAvailableSchedulesResponse {
@@ -147,5 +154,61 @@ export async function removeActiveTimeslotClient(
   return apiRequest(
     `/api/gym/schedules/active/${scheduleId}/timeslots/${timeslotId}/clients/${clientId}`,
     { method: 'DELETE' }
+  );
+}
+
+// ==================== GYM ADMIN SCHEDULE EDITING ====================
+
+/**
+ * Add a timeslot to a schedule template
+ */
+export async function addTemplateTimeslot(
+  templateId: string,
+  data: AddTemplateTimeslotRequest
+): Promise<TimeslotClientMutationResponse<IScheduleTemplate>> {
+  return apiRequest(
+    `/api/gym/schedules/templates/${templateId}/timeslots`,
+    { method: 'POST', body: JSON.stringify(data) }
+  );
+}
+
+/**
+ * Update a timeslot's time, capacity, coaches and location on a schedule template
+ */
+export async function updateTemplateTimeslot(
+  templateId: string,
+  timeslotId: string,
+  data: UpdateTemplateTimeslotRequest
+): Promise<TimeslotClientMutationResponse<IScheduleTemplate>> {
+  return apiRequest(
+    `/api/gym/schedules/templates/${templateId}/timeslots/${timeslotId}`,
+    { method: 'PUT', body: JSON.stringify(data) }
+  );
+}
+
+/**
+ * Delete a timeslot from a schedule template
+ */
+export async function deleteTemplateTimeslot(
+  templateId: string,
+  timeslotId: string
+): Promise<TimeslotClientMutationResponse<IScheduleTemplate>> {
+  return apiRequest(
+    `/api/gym/schedules/templates/${templateId}/timeslots/${timeslotId}`,
+    { method: 'DELETE' }
+  );
+}
+
+/**
+ * Update a timeslot's coaches and location on the active schedule
+ */
+export async function updateActiveTimeslot(
+  scheduleId: string,
+  timeslotId: string,
+  data: UpdateTimeslotAssignmentRequest
+): Promise<TimeslotClientMutationResponse<IActiveSchedule>> {
+  return apiRequest(
+    `/api/gym/schedules/active/${scheduleId}/timeslots/${timeslotId}`,
+    { method: 'PUT', body: JSON.stringify(data) }
   );
 }

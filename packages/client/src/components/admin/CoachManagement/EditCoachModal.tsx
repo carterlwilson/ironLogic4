@@ -1,4 +1,4 @@
-import { Modal, Stack, Group, TextInput, Button } from '@mantine/core';
+import { Modal, Stack, Group, TextInput, Button, Switch } from '@mantine/core';
 import { useForm } from '@mantine/form';
 import { IconUser, IconMail } from '@tabler/icons-react';
 import { useEffect } from 'react';
@@ -26,6 +26,7 @@ export function EditCoachModal({
       email: '',
       firstName: '',
       lastName: '',
+      isGymAdmin: false,
     },
     validate: {
       email: (value) => {
@@ -55,6 +56,7 @@ export function EditCoachModal({
         email: coach.email,
         firstName: coach.firstName,
         lastName: coach.lastName,
+        isGymAdmin: coach.isGymAdmin ?? false,
       });
     }
   }, [coach]);
@@ -118,6 +120,12 @@ export function EditCoachModal({
               {...form.getInputProps('lastName')}
             />
           </Group>
+
+          <Switch
+            label="Gym admin"
+            description="Can create and edit the gym's schedules"
+            {...form.getInputProps('isGymAdmin', { type: 'checkbox' })}
+          />
 
           {/* Actions */}
           <Group justify="space-between" gap="md" mt="md">
