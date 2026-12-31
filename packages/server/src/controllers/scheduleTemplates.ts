@@ -1,6 +1,6 @@
 import { Response } from 'express';
 import mongoose from 'mongoose';
-import { AuthenticatedRequest } from '../middleware/auth.js';
+import { AuthenticatedRequest, isRegularCoach } from '../middleware/auth.js';
 import { ScheduleTemplate } from '../models/ScheduleTemplate.js';
 import { ActiveSchedule } from '../models/ActiveSchedule.js';
 import { User } from '../models/User.js';
@@ -101,7 +101,7 @@ async function syncCoachChangesToActiveSchedule(
 }
 
 /**
- * Find a timeslot within a template's days and, for coaches, verify they're
+ * Find a timeslot within a template's days and, for regular coaches, verify they're
  * assigned to coach that specific timeslot. Returns the timeslot's capacity
  * on success, or null with a response already sent on failure.
  */
@@ -114,7 +114,7 @@ function findTimeslotAndCheckCoachAccess(
   for (const day of template.days) {
     const slot = day.timeSlots.find(s => s.id === timeslotId);
     if (slot) {
-      if (req.user?.userType === UserType.COACH && !slot.coachIds.includes(req.user.id)) {
+      if (isRegularCoach(req.user) && !slot.coachIds.includes(req.user!.id)) {
         res.status(403).json({
           success: false,
           error: 'You can only manage clients for timeslots you coach.',
@@ -147,8 +147,8 @@ export const getScheduleTemplates = async (
     // Gym filtering - required for owners and coaches, optional for admins
     Object.assign(query, buildGymScope(req.user!, gymId as string | undefined));
 
-    // Coach filtering - coaches can only see schedules they're assigned to
-    if (req.user?.userType === UserType.COACH || coachId) {
+    // Coach filtering - regular coaches can only see schedules they're assigned to
+    if (isRegularCoach(req.user) || coachId) {
       const filterCoachId = coachId || req.user?.id;
       query['days.timeSlots.coachIds'] = filterCoachId;
     }
@@ -212,8 +212,8 @@ export const getScheduleTemplateById = async (
       return;
     }
 
-    // Coaches can only view schedules they're assigned to
-    if (req.user?.userType === UserType.COACH) {
+    // Regular coaches can only view schedules they're assigned to
+    if (isRegularCoach(req.user)) {
       const isAssigned = template.days.some(day =>
         day.timeSlots.some(slot => slot.coachIds.includes(req.user!.id))
       );

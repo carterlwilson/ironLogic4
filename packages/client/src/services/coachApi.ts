@@ -57,6 +57,7 @@ class CoachApiService {
       lastName: coachData.lastName,
       userType: coachData.userType,
       gymId: coachData.gymId,
+      isGymAdmin: coachData.isGymAdmin,
       createdAt: new Date(coachData.createdAt),
       updatedAt: new Date(coachData.updatedAt),
     }));

@@ -32,6 +32,7 @@ interface ScheduleTemplateEditorProps {
   coaches: Coach[];
   clients: Client[];
   clientsLoading: boolean;
+  canDelete: boolean;
   onDeleteRequest: () => void;
 }
 
@@ -93,6 +94,7 @@ export function ScheduleTemplateEditor({
   coaches,
   clients,
   clientsLoading,
+  canDelete,
   onDeleteRequest,
 }: ScheduleTemplateEditorProps) {
   // Form state
@@ -228,14 +230,16 @@ export function ScheduleTemplateEditor({
     <Stack gap="xl">
       <Group justify="flex-end">
         {renderSaveStatus(saveStatus, saveError, blockedReason, () => void performAutosave())}
-        <Button
-          variant="light"
-          color="red"
-          leftSection={<IconTrash size={16} />}
-          onClick={onDeleteRequest}
-        >
-          Delete Template
-        </Button>
+        {canDelete && (
+          <Button
+            variant="light"
+            color="red"
+            leftSection={<IconTrash size={16} />}
+            onClick={onDeleteRequest}
+          >
+            Delete Template
+          </Button>
+        )}
       </Group>
 
       {/* Basic Information */}

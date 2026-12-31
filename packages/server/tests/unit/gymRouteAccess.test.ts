@@ -36,7 +36,11 @@ const owner = person('5', UserType.OWNER, gym);
 const admin = person('6', UserType.ADMIN);
 const foreignCoach = person('7', UserType.COACH, otherGym);
 const foreignOwner = person('8', UserType.OWNER, otherGym);
-const users = [client, otherClient, coach, otherCoach, owner, admin, foreignCoach, foreignOwner];
+const adminCoach = person('9', UserType.COACH, gym);
+adminCoach.isGymAdmin = true;
+const foreignAdminCoach = person('e', UserType.COACH, otherGym);
+foreignAdminCoach.isGymAdmin = true;
+const users = [client, otherClient, coach, otherCoach, owner, admin, foreignCoach, foreignOwner, adminCoach, foreignAdminCoach];
 
 type Call = (caller: typeof client, method: string, path: string, body?: object) => Promise<{ status: number; text: string }>;
 
@@ -77,13 +81,14 @@ async function using(fn: (call: Call, writes: () => number) => Promise<void>) {
   };
   const mocks = [
     mock.method(User, 'findById', (id: string) => query(users.find(user => user.id === String(id)) ?? null)),
-    mock.method(User, 'find', (filter: any) => query(users.filter(user => user.userType === filter.userType))),
+    mock.method(User, 'find', (filter: any) => query(users.filter(user => filter.userType ? user.userType === filter.userType : filter._id.$in.includes(user.id)))),
     mock.method(User, 'findOne', () => query(null)),
     mock.method(User, 'countDocuments', () => query(1)),
     mock.method(User, 'findByIdAndUpdate', (id: string) => write(users.find(user => user.id === id))()),
     mock.method(User, 'findByIdAndDelete', write(null)),
     mock.method(User.prototype, 'save', async function (this: any) { writes++; return this; }),
     mock.method(ActiveSchedule, 'findOne', () => query(null)),
+    mock.method(ScheduleTemplate, 'findOne', () => query(null)),
     mock.method(DeletedUserLog, 'create', async () => ({})),
     // No program exists, so callers who pass the role check get 404
     mock.method(Program, 'findOne', () => query(null)),
@@ -148,10 +153,16 @@ const enrollment = (['templates', 'active'] as const).flatMap(kind => [
   ['POST', `/schedules/${kind}/${item}/timeslots/${slotId}/clients`, { clientId: otherClient.id }],
   ['DELETE', `/schedules/${kind}/${item}/timeslots/${slotId}/clients/${otherClient.id}`],
 ] as const);
-const scheduleWrites = [
-  ['PUT', `/schedules/templates/${item}`, { name: 'New name' }], ['DELETE', `/schedules/templates/${item}`],
-  ['POST', `/schedules/active/${item}/reset`], ['DELETE', `/schedules/active/${item}`],
+const scheduleEdits = [
+  ['PUT', `/schedules/templates/${item}`, { name: 'New name' }],
+  ['PUT', `/schedules/active/${item}/timeslots/${slotId}`, { coachIds: [otherCoach.id], location: 'Room B' }],
 ] as const;
+const scheduleCreates = [['POST', '/schedules/templates', { name: 'Week' }], ['POST', '/schedules/active', {}]] as const;
+const scheduleResets = [
+  ['DELETE', `/schedules/templates/${item}`], ['POST', `/schedules/active/${item}/reset`], ['DELETE', `/schedules/active/${item}`],
+] as const;
+const scheduleReads = [['GET', `/schedules/templates/${item}`], ['GET', `/schedules/active/${item}`]] as const;
+const scheduleWrites = [...scheduleEdits, ...scheduleResets] as const;
 
 type Request = readonly [method: string, path: string, body?: object];
 const expectAll = async (call: Call, callers: (typeof client)[], requests: readonly Request[], allowed: number[]) => {
@@ -200,6 +211,35 @@ test('clients, other gyms, and coaches of other classes cannot enroll clients', 
   await expectAll(call, [client, coach, foreignOwner, foreignCoach], enrollment, [403]);
   await expectAll(call, [client, foreignOwner, foreignCoach], scheduleWrites, [403]);
   assert.equal(writes(), 0);
+}));
+
+test('regular coaches cannot create, edit, reset or delete schedules', () => using(async (call, writes) => {
+  // otherCoach coaches the only class, which still isn't enough
+  await expectAll(call, [coach, otherCoach], [...scheduleCreates, ...scheduleWrites], [403]);
+  await expectAll(call, [coach], scheduleReads, [403]);
+  assert.equal(writes(), 0);
+  await expectAll(call, [otherCoach], [...scheduleReads, ...enrollment], [200]);
+}));
+
+test('gym admin coaches can edit schedules and enroll clients in any class of their gym', () => using(async (call, writes) => {
+  await expectAll(call, [adminCoach], [...scheduleReads, ...scheduleEdits, ...enrollment], [200]);
+  assert.ok(writes() >= scheduleEdits.length + enrollment.length);
+  await expectAll(call, [adminCoach], [scheduleCreates[0]], [201]);
+  // The mocked gym has no template to copy, so callers who pass the role check get 404
+  await expectAll(call, [adminCoach], [scheduleCreates[1]], [404]);
+}));
+
+test('gym admin coaches cannot reset or delete schedules, manage coaches, or reach another gym', () => using(async (call, writes) => {
+  await expectAll(call, [adminCoach], [...scheduleResets, ...coachWrites, ...groupWrites], [403]);
+  await expectAll(call, [adminCoach], [['PUT', `/coaches/${adminCoach.id}`, { isGymAdmin: true }]], [403]);
+  await expectAll(call, [foreignAdminCoach], [...scheduleReads, ...scheduleWrites, ...enrollment], [403]);
+  assert.equal(writes(), 0);
+}));
+
+test('owners can turn the gym admin flag on and off', () => using(async call => {
+  await expectAll(call, [owner], [
+    ['PUT', `/coaches/${otherCoach.id}`, { isGymAdmin: true }], ['PUT', `/coaches/${otherCoach.id}`, { isGymAdmin: false }],
+  ], [200]);
 }));
 
 test('clients can still read activities in their own gym', () => using(async call => {

@@ -34,6 +34,7 @@ export function AddCoachModal({
       lastName: '',
       password: '',
       gymId: isAdmin ? '' : gymId,
+      isGymAdmin: false,
     },
     validate: {
       email: (value) => {
@@ -143,6 +144,12 @@ export function AddCoachModal({
               {...form.getInputProps('gymId')}
             />
           )}
+
+          <Switch
+            label="Gym admin"
+            description="Can create and edit the gym's schedules"
+            {...form.getInputProps('isGymAdmin', { type: 'checkbox' })}
+          />
 
           {/* Password section */}
           <Switch

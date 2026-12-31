@@ -1,4 +1,4 @@
-import { Table, Group, ActionIcon, Tooltip, Text } from '@mantine/core';
+import { Table, Group, ActionIcon, Tooltip, Text, Badge } from '@mantine/core';
 import { IconEdit, IconTrash, IconLock } from '@tabler/icons-react';
 import type { CoachResponse } from '@ironlogic4/shared/types/coaches';
 
@@ -22,9 +22,12 @@ export function CoachRow({
   return (
     <Table.Tr>
       <Table.Td>
-        <Text size="sm" fw={500}>
-          {coach.firstName} {coach.lastName}
-        </Text>
+        <Group gap="xs">
+          <Text size="sm" fw={500}>
+            {coach.firstName} {coach.lastName}
+          </Text>
+          {coach.isGymAdmin && <Badge size="sm" variant="light">Gym admin</Badge>}
+        </Group>
       </Table.Td>
       <Table.Td>
         <Text size="sm">{coach.email}</Text>

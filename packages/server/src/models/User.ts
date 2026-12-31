@@ -76,6 +76,11 @@ const userSchema = new Schema<UserDocument>(
       default: 'active',
       required: false,
     },
+    // Only set on coaches; lets them manage the gym's schedules
+    isGymAdmin: {
+      type: Boolean,
+      required: false,
+    },
     // Unset for non-clients and for clients created before trials existed (regular members)
     isTrial: {
       type: Boolean,

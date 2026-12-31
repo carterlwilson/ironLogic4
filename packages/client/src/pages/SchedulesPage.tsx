@@ -40,8 +40,12 @@ export function SchedulesPage() {
   const { user } = useAuth();
   const [activeTab, setActiveTab] = useState<string | null>('templates');
 
-  // Redirect users who are not admin or owner
-  if (!user || (user.role !== 'admin' && user.role !== 'owner')) {
+  // Gym admin coaches can edit schedules, but only admins and owners can reset or delete them
+  const isAdminOrOwner = user?.role === 'admin' || user?.role === 'owner';
+  const isGymAdminCoach = user?.role === 'coach' && user.isGymAdmin;
+
+  // Redirect users who can't manage schedules
+  if (!user || (!isAdminOrOwner && !isGymAdminCoach)) {
     return <Navigate to="/dashboard" replace />;
   }
 
@@ -153,6 +157,7 @@ export function SchedulesPage() {
                 coaches={coaches}
                 clients={clients}
                 clientsLoading={clientsLoading}
+                canDelete={isAdminOrOwner}
                 onDeleteRequest={openDeleteModal}
               />
             ) : (
@@ -171,6 +176,7 @@ export function SchedulesPage() {
               <ActiveToolbar
                 hasActiveSchedule={!!activeSchedule}
                 onCreateFromTemplate={openCreateModal}
+                canResetAndDelete={isAdminOrOwner}
                 onReset={openResetModal}
                 onDelete={openDeleteActiveModal}
               />
