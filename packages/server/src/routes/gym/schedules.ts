@@ -2,6 +2,8 @@ import express from 'express';
 import {
   verifyToken,
   requireRole,
+  requireAdminOrOwner,
+  requireScheduleManager,
   AuthenticatedRequest,
 } from '../../middleware/auth.js';
 import {
@@ -10,6 +12,9 @@ import {
   createScheduleTemplate,
   updateScheduleTemplate,
   deleteScheduleTemplate,
+  addTemplateTimeslot,
+  updateTemplateTimeslot,
+  deleteTemplateTimeslot,
   addTemplateTimeslotClient,
   removeTemplateTimeslotClient,
 } from '../../controllers/scheduleTemplates.js';
@@ -36,7 +41,7 @@ const router = express.Router();
 // ===== Schedule Template Routes =====
 
 // GET /api/gym/schedules/templates - List all schedule templates
-// Admin/Owner/Coach access (coaches see only schedules they're assigned to)
+// Admin/Owner/Coach access (regular coaches see only schedules they're assigned to)
 router.get(
   '/templates',
   verifyToken,
@@ -45,7 +50,7 @@ router.get(
 );
 
 // GET /api/gym/schedules/templates/:id - Get schedule template by ID
-// Admin/Owner/Coach access (coaches can only view schedules they're assigned to)
+// Admin/Owner/Coach access (regular coaches can only view schedules they're assigned to)
 router.get(
   '/templates/:id',
   verifyToken,
@@ -54,34 +59,61 @@ router.get(
 );
 
 // POST /api/gym/schedules/templates - Create new schedule template
-// Admin/Owner/Coach only
+// Admin/Owner/Gym admin coach only
 router.post(
   '/templates',
   verifyToken,
-  requireRole([UserType.ADMIN, UserType.OWNER, UserType.COACH]),
+  requireScheduleManager,
   createScheduleTemplate
 );
 
 // PUT /api/gym/schedules/templates/:id - Update schedule template
-// Admin/Owner/Coach only
+// Admin/Owner/Gym admin coach only
 router.put(
   '/templates/:id',
   verifyToken,
-  requireRole([UserType.ADMIN, UserType.OWNER, UserType.COACH]),
+  requireScheduleManager,
   updateScheduleTemplate
 );
 
 // DELETE /api/gym/schedules/templates/:id - Delete schedule template
-// Admin/Owner/Coach only
+// Admin/Owner only
 router.delete(
   '/templates/:id',
   verifyToken,
-  requireRole([UserType.ADMIN, UserType.OWNER, UserType.COACH]),
+  requireAdminOrOwner,
   deleteScheduleTemplate
 );
 
+// POST /api/gym/schedules/templates/:id/timeslots - Add a timeslot to a template
+// Admin/Owner/Gym admin coach only
+router.post(
+  '/templates/:id/timeslots',
+  verifyToken,
+  requireScheduleManager,
+  addTemplateTimeslot
+);
+
+// PUT /api/gym/schedules/templates/:id/timeslots/:timeslotId - Update a timeslot's time, capacity, coaches and location
+// Admin/Owner/Gym admin coach only
+router.put(
+  '/templates/:id/timeslots/:timeslotId',
+  verifyToken,
+  requireScheduleManager,
+  updateTemplateTimeslot
+);
+
+// DELETE /api/gym/schedules/templates/:id/timeslots/:timeslotId - Delete a timeslot from a template
+// Admin/Owner/Gym admin coach only
+router.delete(
+  '/templates/:id/timeslots/:timeslotId',
+  verifyToken,
+  requireScheduleManager,
+  deleteTemplateTimeslot
+);
+
 // POST /api/gym/schedules/templates/:id/timeslots/:timeslotId/clients - Add a client to a template timeslot
-// Admin/Owner/Coach only (coaches restricted to timeslots they coach)
+// Admin/Owner/Coach only (regular coaches restricted to timeslots they coach)
 router.post(
   '/templates/:id/timeslots/:timeslotId/clients',
   verifyToken,
@@ -90,7 +122,7 @@ router.post(
 );
 
 // DELETE /api/gym/schedules/templates/:id/timeslots/:timeslotId/clients/:clientId - Remove a client from a template timeslot
-// Admin/Owner/Coach only (coaches restricted to timeslots they coach)
+// Admin/Owner/Coach only (regular coaches restricted to timeslots they coach)
 router.delete(
   '/templates/:id/timeslots/:timeslotId/clients/:clientId',
   verifyToken,
@@ -119,29 +151,29 @@ router.get(
 );
 
 // POST /api/gym/schedules/active - Create active schedule from template
-// Admin/Owner/Coach only
+// Admin/Owner/Gym admin coach only
 router.post(
   '/active',
   verifyToken,
-  requireRole([UserType.ADMIN, UserType.OWNER, UserType.COACH]),
+  requireScheduleManager,
   createActiveSchedule
 );
 
 // DELETE /api/gym/schedules/active/:id - Delete active schedule
-// Admin/Owner/Coach only
+// Admin/Owner only
 router.delete(
   '/active/:id',
   verifyToken,
-  requireRole([UserType.ADMIN, UserType.OWNER, UserType.COACH]),
+  requireAdminOrOwner,
   deleteActiveSchedule
 );
 
 // POST /api/gym/schedules/active/:id/reset - Reset active schedule from template
-// Admin/Owner/Coach only
+// Admin/Owner only
 router.post(
   '/active/:id/reset',
   verifyToken,
-  requireRole([UserType.ADMIN, UserType.OWNER, UserType.COACH]),
+  requireAdminOrOwner,
   resetActiveSchedule
 );
 
@@ -156,16 +188,16 @@ router.get('/available', verifyToken, getAvailableSchedules);
 router.get('/my-schedule', verifyToken, getMySchedule);
 
 // PUT /api/gym/schedules/active/:id/timeslots/:timeslotId - Update coaches + location for a timeslot
-// Admin/Owner/Coach only
+// Admin/Owner/Gym admin coach only
 router.put(
   '/active/:id/timeslots/:timeslotId',
   verifyToken,
-  requireRole([UserType.ADMIN, UserType.OWNER, UserType.COACH]),
+  requireScheduleManager,
   updateTimeslotAssignment
 );
 
 // POST /api/gym/schedules/active/:id/timeslots/:timeslotId/clients - Add a client to an active schedule timeslot
-// Admin/Owner/Coach only (coaches restricted to timeslots they coach)
+// Admin/Owner/Coach only (regular coaches restricted to timeslots they coach)
 router.post(
   '/active/:id/timeslots/:timeslotId/clients',
   verifyToken,
@@ -174,7 +206,7 @@ router.post(
 );
 
 // DELETE /api/gym/schedules/active/:id/timeslots/:timeslotId/clients/:clientId - Remove a client from an active schedule timeslot
-// Admin/Owner/Coach only (coaches restricted to timeslots they coach)
+// Admin/Owner/Coach only (regular coaches restricted to timeslots they coach)
 router.delete(
   '/active/:id/timeslots/:timeslotId/clients/:clientId',
   verifyToken,

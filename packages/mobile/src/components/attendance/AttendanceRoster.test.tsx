@@ -14,6 +14,7 @@ describe('AttendanceRoster', () => {
     endTime: '18:00',
     capacity: 10,
     location: 'CS2',
+    coachIds: ['coach-1'],
     assignedClients: [{ id: 'client-1' }],
   };
   const render = (clients: DirectoryClient[]) => renderToStaticMarkup(

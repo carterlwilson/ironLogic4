@@ -166,7 +166,7 @@ export const createCoach = async (
       return;
     }
 
-    const { email, firstName, lastName, gymId, password } = validation.data;
+    const { email, firstName, lastName, gymId, password, isGymAdmin } = validation.data;
 
     // Determine the actual gymId to use
     let actualGymId: string;
@@ -223,6 +223,7 @@ export const createCoach = async (
       userType: UserType.COACH,
       gymId: actualGymId,
       password: finalPassword,
+      isGymAdmin,
     });
 
     const savedCoach = await newCoach.save();

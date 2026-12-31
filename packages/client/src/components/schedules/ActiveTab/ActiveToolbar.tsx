@@ -4,6 +4,7 @@ import { IconPlus, IconRefresh, IconTrash } from '@tabler/icons-react';
 interface ActiveToolbarProps {
   hasActiveSchedule: boolean;
   onCreateFromTemplate: () => void;
+  canResetAndDelete: boolean;
   onReset: () => void;
   onDelete: () => void;
 }
@@ -14,6 +15,7 @@ interface ActiveToolbarProps {
 export function ActiveToolbar({
   hasActiveSchedule,
   onCreateFromTemplate,
+  canResetAndDelete,
   onReset,
   onDelete,
 }: ActiveToolbarProps) {
@@ -26,6 +28,8 @@ export function ActiveToolbar({
       </Group>
     );
   }
+
+  if (!canResetAndDelete) return null;
 
   return (
     <Group justify="flex-end">

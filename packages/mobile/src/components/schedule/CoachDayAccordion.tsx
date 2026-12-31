@@ -10,9 +10,11 @@ interface CoachDayAccordionProps {
   actionLoading: Record<string, boolean>;
   onAddClient: (slot: FlatCoachTimeslot) => void;
   onRemoveClient: (slot: FlatCoachTimeslot, clientId: string) => void;
+  coachNames?: Map<string, string>;
+  onEditSlot?: (slot: FlatCoachTimeslot) => void;
 }
 
-export function CoachDayAccordion({ dayOfWeek, am, pm, actionLoading, onAddClient, onRemoveClient }: CoachDayAccordionProps) {
+export function CoachDayAccordion({ dayOfWeek, am, pm, actionLoading, onAddClient, onRemoveClient, coachNames, onEditSlot }: CoachDayAccordionProps) {
   const total = am.length + pm.length;
 
   return (
@@ -34,6 +36,8 @@ export function CoachDayAccordion({ dayOfWeek, am, pm, actionLoading, onAddClien
               actionLoading={actionLoading}
               onAddClient={onAddClient}
               onRemoveClient={onRemoveClient}
+              coachNames={coachNames}
+              onEditSlot={onEditSlot}
             />
           )}
           {pm.length > 0 && (
@@ -43,6 +47,8 @@ export function CoachDayAccordion({ dayOfWeek, am, pm, actionLoading, onAddClien
               actionLoading={actionLoading}
               onAddClient={onAddClient}
               onRemoveClient={onRemoveClient}
+              coachNames={coachNames}
+              onEditSlot={onEditSlot}
             />
           )}
         </Stack>

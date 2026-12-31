@@ -18,6 +18,7 @@ export interface User {
   gymName?: string;
   programId?: string;
   status?: 'invited' | 'active';
+  isGymAdmin?: boolean;  // Coach who can also manage the gym's schedules; missing means a regular coach
   isTrial?: boolean;  // Client on a trial; missing means a regular member
   currentBenchmarks?: ClientBenchmark[];
   historicalBenchmarks?: ClientBenchmark[];

@@ -9,6 +9,7 @@ export interface FlatCoachTimeslot {
   endTime: string;
   capacity: number;
   location: string;
+  coachIds: string[];
   assignedClients: { id: string; firstName?: string; lastName?: string; isTrial?: boolean }[];
 }
 
@@ -20,11 +21,11 @@ interface ScheduleWithDays {
 /**
  * Flatten a list of schedules (templates or active schedules — both share the
  * same days/timeSlots shape) down to just the timeslots a specific coach
- * coaches, resolving assignedClients IDs to display names via clientMap.
+ * coaches, or every timeslot when coachId is null, resolving assignedClients IDs to display names via clientMap.
  */
 export function flattenAndFilterToCoach(
   schedules: ScheduleWithDays[],
-  coachId: string,
+  coachId: string | null,
   clientMap: Map<string, DirectoryClient>
 ): FlatCoachTimeslot[] {
   const flat: FlatCoachTimeslot[] = [];
@@ -32,7 +33,7 @@ export function flattenAndFilterToCoach(
   for (const schedule of schedules) {
     for (const day of schedule.days) {
       for (const timeSlot of day.timeSlots) {
-        if (!timeSlot.coachIds.includes(coachId)) continue;
+        if (coachId && !timeSlot.coachIds.includes(coachId)) continue;
 
         flat.push({
           timeslotId: timeSlot.id,
@@ -42,6 +43,7 @@ export function flattenAndFilterToCoach(
           endTime: timeSlot.endTime,
           capacity: timeSlot.capacity,
           location: timeSlot.location,
+          coachIds: timeSlot.coachIds,
           assignedClients: timeSlot.assignedClients.map((clientId) => {
             const client = clientMap.get(clientId);
             return {
